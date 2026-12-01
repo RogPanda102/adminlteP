@@ -409,6 +409,11 @@ $router->get(
     'operaciones\BusquedaGlobalController@detalle'
 );
 
+$router->get(
+    '/busqueda-global/descargar',
+    'operaciones\BusquedaGlobalController@descargar'
+);
+
 /*
 |--------------------------------------------------------------------------
 | EJECUTAR ROUTER

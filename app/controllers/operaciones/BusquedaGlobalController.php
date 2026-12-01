@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../BaseController.php';
+require_once __DIR__ . '/../../helpers/descarga_documentos.php';
 
 class BusquedaGlobalController extends BaseController
 {
@@ -145,4 +146,103 @@ class BusquedaGlobalController extends BaseController
 
         exit;
     }
+    
+    /*
+    |--------------------------------------------------------------------------
+    | Descargar documentos completos del expediente
+    |--------------------------------------------------------------------------
+    */
+
+    public function descargar()
+    {
+        if (!$this->permitido) {
+            http_response_code(401);
+            exit('Debes iniciar sesión.');
+        }
+
+        // =========================
+        // OBTENER IDENTIFICADORES
+        // =========================
+
+        $ids = [
+            'cotizacion' => (int) ($_GET['cotizacion_id'] ?? 0),
+            'adjudicado' => (int) ($_GET['adjudicado_id'] ?? 0),
+            'servicio'   => (int) ($_GET['servicio_id'] ?? 0)
+        ];
+
+        if (
+            $ids['cotizacion'] <= 0 &&
+            $ids['adjudicado'] <= 0 &&
+            $ids['servicio'] <= 0
+        ) {
+            http_response_code(400);
+            exit('No se recibió un identificador válido.');
+        }
+
+        try {
+
+            // =========================
+            // VALIDAR Y RESOLVER EXPEDIENTE
+            // =========================
+
+            $detalle = obtenerDetalleBusquedaGlobal($ids);
+
+            if (
+                empty($detalle['cotizacion']) &&
+                empty($detalle['adjudicado']) &&
+                empty($detalle['servicios'])
+            ) {
+                http_response_code(404);
+                exit('No se encontró el expediente.');
+            }
+
+            // =========================
+            // OBTENER REGISTROS REALES
+            // =========================
+
+            $registros = [
+                'cotizaciones' => [],
+                'adjudicados'  => [],
+                'servicios'    => []
+            ];
+
+            if (!empty($detalle['cotizacion']['id'])) {
+                $registros['cotizaciones'][] =
+                    (int) $detalle['cotizacion']['id'];
+            }
+
+            if (!empty($detalle['adjudicado']['id'])) {
+                $registros['adjudicados'][] =
+                    (int) $detalle['adjudicado']['id'];
+            }
+
+            if (!empty($detalle['servicios'])) {
+
+                foreach ($detalle['servicios'] as $servicio) {
+
+                    if (!empty($servicio['id'])) {
+                        $registros['servicios'][] =
+                            (int) $servicio['id'];
+                    }
+                }
+            }
+
+            // =========================
+            // GENERAR Y DESCARGAR ZIP
+            // =========================
+
+            descargarDocumentosExpediente($registros);
+
+        } catch (Throwable $e) {
+
+            error_log(
+                'Error al descargar documentos del expediente: '
+                . $e->getMessage()
+            );
+
+            http_response_code(500);
+            exit('No fue posible generar la descarga del expediente.');
+        }
+    }
+
 }

@@ -35,6 +35,7 @@
 
     let modalDetalle = null;
     let modalDetalleInstancia = null;
+    let registroExpedienteActual = null;
 
     // =========================================
     // ABRIR Y CERRAR BÚSQUEDA
@@ -437,11 +438,21 @@
                     </div>
 
                     <div class="modal-footer">
+
+                        <button type="button"
+                                class="btn btn-primary"
+                                id="btn-descargar-expediente"
+                                disabled>
+                            <i class="bi bi-file-earmark-zip me-1"></i>
+                            Descargar expediente ZIP
+                        </button>
+
                         <button type="button"
                                 class="btn btn-secondary"
                                 data-bs-dismiss="modal">
                             Cerrar
                         </button>
+
                     </div>
                 </div>
             </div>
@@ -657,6 +668,10 @@
             modalDetalle
         );
 
+        modalDetalle.querySelector(
+            '#btn-descargar-expediente'
+        ).addEventListener('click', descargarExpedienteActual);
+
         return modalDetalle;
     }
 
@@ -707,6 +722,183 @@
         return url.toString();
     }
 
+    function obtenerUrlDescarga(registro) {
+
+        const urlBase = form.dataset.url;
+
+        if (!urlBase) {
+            throw new Error('Falta configurar la URL del buscador.');
+        }
+
+        const url = new URL(
+            `${urlBase.replace(/\/+$/, '')}/descargar`,
+            window.location.href
+        );
+
+        const ids = registro.ids || {};
+
+        ['cotizacion', 'adjudicado', 'servicio'].forEach((modulo) => {
+
+            const id = Number(ids[modulo]);
+
+            if (Number.isInteger(id) && id > 0) {
+                url.searchParams.set(`${modulo}_id`, String(id));
+            }
+
+        });
+
+        if (
+            !url.searchParams.has('cotizacion_id') &&
+            !url.searchParams.has('adjudicado_id') &&
+            !url.searchParams.has('servicio_id')
+        ) {
+            throw new Error(
+                'El expediente no contiene identificadores válidos para descargar sus documentos.'
+            );
+        }
+
+        return url.toString();
+    }
+
+    async function descargarExpedienteActual() {
+
+        const registro = registroExpedienteActual;
+
+        if (!registro) {
+            return;
+        }
+
+        const boton = modalDetalle.querySelector(
+            '#btn-descargar-expediente'
+        );
+
+        const textoOriginal = boton.innerHTML;
+
+        try {
+
+            boton.disabled = true;
+
+            boton.innerHTML = `
+                <span class="spinner-border spinner-border-sm me-2"
+                    aria-hidden="true"></span>
+                Preparando ZIP...
+            `;
+
+            const url = obtenerUrlDescarga(registro);
+
+            const respuesta = await fetch(url, {
+                method: 'GET',
+                headers: {
+                    'Accept': 'application/zip'
+                },
+                credentials: 'same-origin'
+            });
+
+            if (respuesta.status === 401) {
+                throw new Error(
+                    'Tu sesión ha expirado. Inicia sesión nuevamente.'
+                );
+            }
+
+            const tipoContenido = respuesta.headers.get('Content-Type') || '';
+
+            if (!respuesta.ok || !tipoContenido.includes('application/zip')) {
+
+                const mensaje = await respuesta.text();
+
+                throw new Error(
+                    mensaje.trim() ||
+                    `No fue posible descargar los documentos (HTTP ${respuesta.status}).`
+                );
+            }
+
+            const archivo = await respuesta.blob();
+
+            const urlTemporal = URL.createObjectURL(archivo);
+
+            const enlace = document.createElement('a');
+
+            const folio = String(registro.folio || 'sin_folio')
+                .replace(/[^\w.-]/g, '_');
+
+            enlace.href = urlTemporal;
+            enlace.download = `Expediente_${folio}.zip`;
+
+            document.body.appendChild(enlace);
+            enlace.click();
+            enlace.remove();
+
+            setTimeout(() => {
+                URL.revokeObjectURL(urlTemporal);
+            }, 1000);
+
+        } catch (error) {
+
+            console.error(
+                'Error al descargar los documentos del expediente:',
+                error
+            );
+
+            mostrarAvisoDescarga(error.message);
+
+        } finally {
+
+            if (registroExpedienteActual === registro) {
+                boton.disabled = false;
+                boton.innerHTML = textoOriginal;
+            }
+
+        }
+    }
+
+    function mostrarAvisoDescarga(mensaje) {
+
+        const modal = obtenerModalDetalle();
+
+        // Eliminar avisos anteriores
+        modal.querySelectorAll('.alerta-descarga-expediente')
+            .forEach(alerta => alerta.remove());
+
+        const alerta = document.createElement('div');
+
+        alerta.className =
+            'alert alert-warning alerta-descarga-expediente mt-3';
+
+        alerta.setAttribute('role', 'alert');
+        alerta.setAttribute('tabindex', '-1');
+
+        alerta.innerHTML = `
+            <div class="d-flex align-items-center">
+                <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
+                <div>
+                    <strong>Descarga no disponible</strong>
+                    <div>${mensaje}</div>
+                </div>
+            </div>
+        `;
+
+        const cuerpo = modal.querySelector('.modal-body');
+
+        cuerpo.appendChild(alerta);
+
+        // Esperar a que el navegador actualice el contenido
+        requestAnimationFrame(() => {
+
+            alerta.scrollIntoView({
+                behavior: 'smooth',
+                block: 'center'
+            });
+
+            alerta.focus({ preventScroll: true });
+
+            alerta.classList.add('resaltar-aviso');
+
+            setTimeout(() => {
+                alerta.classList.remove('resaltar-aviso');
+            }, 1800);
+        });
+    }
+
     async function abrirDetalle(registro) {
         let modal;
 
@@ -717,6 +909,14 @@
             mostrarMensaje(error.message, 'danger');
             return;
         }
+
+        registroExpedienteActual = registro;
+
+        const botonDescarga = modal.querySelector(
+            '#btn-descargar-expediente'
+        );
+
+        botonDescarga.disabled = true;
 
         establecerTituloModal(
             `Expediente: ${registro.folio || 'Sin folio'}`,
@@ -773,6 +973,10 @@
             }
 
             renderizarDetalle(datos.detalle || {});
+
+            if (registroExpedienteActual === registro) {
+                botonDescarga.disabled = false;
+            }
         } catch (error) {
             console.error('Error al consultar el expediente:', error);
 

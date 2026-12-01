@@ -588,3 +588,26 @@
         margin: 0;
     }
 }
+/* =====================================================
+   AVISO DE DESCARGA DEL EXPEDIENTE
+===================================================== */
+
+.alerta-descarga-expediente {
+    scroll-margin-bottom: 25px;
+    transition: box-shadow .3s ease, background-color .3s ease;
+}
+
+.alerta-descarga-expediente.resaltar-aviso {
+    animation: resaltarAvisoDescarga 1.8s ease;
+}
+
+@keyframes resaltarAvisoDescarga {
+
+    0%, 100% {
+        box-shadow: 0 0 0 transparent;
+    }
+
+    35%, 70% {
+        box-shadow: 0 0 0 4px rgba(255, 193, 7, .25);
+    }
+}
