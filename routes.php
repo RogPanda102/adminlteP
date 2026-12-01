@@ -42,6 +42,15 @@ $router->post(
 |--------------------------------------------------------------------------
 */
 $router->get('/dashboard', 'HomeController@index');
+
+/*
+|--------------------------------------------------------------------------
+| OPERACIONES - LOGÍSTICA
+|--------------------------------------------------------------------------
+*/
+
+$router->get('/logistica', 'operaciones\LogisticaController@index');
+
 /*
 |------------------------------------------------------------------
 | OPERACIONES - COTIZACIONES
@@ -413,6 +422,48 @@ $router->get(
     '/busqueda-global/descargar',
     'operaciones\BusquedaGlobalController@descargar'
 );
+
+/*
+|--------------------------------------------------------------------------
+| NOTAS RÁPIDAS
+|--------------------------------------------------------------------------
+*/
+
+$router->get(
+    '/notas/listar',
+    'operaciones\NotaController@listar'
+);
+
+$router->post(
+    '/notas/guardar',
+    'operaciones\NotaController@guardar'
+);
+
+$router->post(
+    '/notas/actualizar',
+    'operaciones\NotaController@actualizar'
+);
+
+$router->post(
+    '/notas/eliminar',
+    'operaciones\NotaController@eliminar'
+);
+
+$router->post(
+    '/notas/cambiar-estado',
+    'operaciones\NotaController@cambiarEstado'
+);
+
+$router->post(
+    '/notas/cambiar-fijada',
+    'operaciones\NotaController@cambiarFijada'
+);
+
+/*
+|--------------------------------------------------------------------------
+| NOTAS RÁPIDAS FIN
+|--------------------------------------------------------------------------
+*/
 
 /*
 |--------------------------------------------------------------------------
