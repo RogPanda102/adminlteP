@@ -1,0 +1,20 @@
+/* =====================================================
+   ADMINISTRACIÓN DE USUARIOS
+   DROPDOWN CAMBIO DE ROL
+===================================================== */
+
+#tabla-usuarios .tabulator-cell {
+    overflow: visible !important;
+}
+
+#tabla-usuarios .tabulator-row {
+    overflow: visible !important;
+}
+
+#tabla-usuarios .dropdown {
+    position: relative;
+}
+
+#tabla-usuarios .dropdown-menu {
+    z-index: 1055 !important;
+}

@@ -105,11 +105,114 @@ class AdministracionUsuariosController extends BaseController
         );
 
         $datos['usuarios'] = $modelo->obtenerUsuarios();
+        $datos['roles'] = $modelo->obtenerRoles();
 
         $this->render(
             'operaciones/administracion_usuarios/registro',
             $datos
         );
+    }
+
+    // =========================
+    // Cambiar rol de usuario AJAX
+    // =========================
+    public function cambiarRol()
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        // Respuesta JSON para errores de autorización.
+        if (!$this->permitido || !isset($_SESSION['logueado'])) {
+
+            http_response_code(403);
+
+            echo json_encode([
+                'ok' => false,
+                'mensaje' => 'No tienes permisos para realizar esta operación.'
+            ]);
+
+            exit;
+        }
+
+        // Verificar que exista el ID del administrador.
+        $administradorId = (int) ($_SESSION['usuario_id'] ?? 0);
+
+        if ($administradorId <= 0) {
+
+            http_response_code(401);
+
+            echo json_encode([
+                'ok' => false,
+                'mensaje' => 'No se pudo identificar al usuario de la sesión.'
+            ]);
+
+            exit;
+        }
+
+        // Recibir datos JSON.
+        $datos = json_decode(
+            file_get_contents('php://input'),
+            true
+        );
+
+        if (!is_array($datos)) {
+
+            http_response_code(400);
+
+            echo json_encode([
+                'ok' => false,
+                'mensaje' => 'La solicitud no contiene datos válidos.'
+            ]);
+
+            exit;
+        }
+
+        // Validar identificadores.
+        $usuarioId = filter_var(
+            $datos['usuario_id'] ?? null,
+            FILTER_VALIDATE_INT
+        );
+
+        $nuevoRolId = filter_var(
+            $datos['rol_id'] ?? null,
+            FILTER_VALIDATE_INT
+        );
+
+        if (
+            !$usuarioId ||
+            !$nuevoRolId ||
+            $usuarioId <= 0 ||
+            $nuevoRolId <= 0
+        ) {
+
+            http_response_code(400);
+
+            echo json_encode([
+                'ok' => false,
+                'mensaje' => 'El usuario o el rol seleccionado no son válidos.'
+            ]);
+
+            exit;
+        }
+
+        // Ejecutar cambio mediante el modelo.
+        $modelo = new AdministracionUsuarios();
+
+        $resultado = $modelo->cambiarRol(
+            $usuarioId,
+            $nuevoRolId,
+            $administradorId
+        );
+
+        if (!$resultado['ok']) {
+            http_response_code(400);
+        }
+
+        echo json_encode(
+            $resultado,
+            JSON_UNESCAPED_UNICODE
+        );
+
+        exit;
     }
 
     // =========================
