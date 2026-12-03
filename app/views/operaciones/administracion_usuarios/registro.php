@@ -72,6 +72,76 @@ $usuarios = $usuarios ?? [];
 
 </div>
 
+
+<!-- MODAL: CAMBIAR ROL DE USUARIO -->
+<div class="modal fade" id="modalCambiarRol" tabindex="-1" aria-labelledby="modalCambiarRolLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalCambiarRolLabel">
+                    <i class="bi bi-shield-lock me-2 text-primary"></i>
+                    Cambiar rol de usuario
+                </h5>
+
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+
+            <div class="modal-body">
+
+                <input type="hidden" id="cambiar-rol-usuario-id">
+
+                <div class="mb-3">
+                    <label class="form-label text-body-secondary">
+                        Usuario
+                    </label>
+                    <div class="fw-semibold" id="cambiar-rol-nombre">
+                        —
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label text-body-secondary">
+                        Rol actual
+                    </label>
+                    <div class="fw-semibold" id="cambiar-rol-actual">
+                        —
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="cambiar-rol-selector" class="form-label">
+                        Nuevo rol
+                    </label>
+
+                    <select class="form-select" id="cambiar-rol-selector">
+                        <option value="">Selecciona un rol</option>
+                    </select>
+                </div>
+
+                <div class="alert alert-warning py-2 mb-0">
+                    <i class="bi bi-exclamation-triangle me-1"></i>
+                    El cambio modificará los permisos de acceso del usuario.
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    Cancelar
+                </button>
+
+                <button type="button" class="btn btn-primary" id="btn-guardar-cambio-rol">
+                    <i class="bi bi-check-lg me-1"></i>
+                    Guardar cambio
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
 <!-- =====================================================
      DATOS PARA TABULATOR
 ===================================================== -->
@@ -85,7 +155,16 @@ $usuarios = $usuarios ?? [];
         JSON_HEX_QUOT |
         JSON_HEX_AMP
     ) ?>;
+    window.roles = <?= json_encode(
+        $roles ?? [],
+        JSON_HEX_TAG | 
+        JSON_HEX_APOS | 
+        JSON_HEX_QUOT | 
+        JSON_HEX_AMP
+    ) ?>;
 </script>
+
+
 
 <script>
     window.BASE_URL = <?= json_encode(BASE_URL) ?>;

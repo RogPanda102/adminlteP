@@ -365,6 +365,11 @@ $router->get(
     'operaciones\AdministracionUsuariosController@historial'
 );
 
+$router->post(
+    '/administracion/usuarios/cambiar-rol',
+    'operaciones\AdministracionUsuariosController@cambiarRol'
+);
+
 /*
 |--------------------------------------------------------------------------
 | NOTIFICACIONES

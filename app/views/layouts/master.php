@@ -108,6 +108,9 @@ $nombre_usuario = $nombre_usuario ?? '';
   <?php if (isset($nombre_pagina) && str_starts_with($nombre_pagina, 'Proveedores')): ?>
     <link rel="stylesheet" href="<?= BASE_URL ?>assets/css/especificos/proveedores.css">
   <?php endif; ?>
+  <?php if (isset($nombre_pagina) && str_starts_with($nombre_pagina, 'Usuarios')): ?>
+    <link rel="stylesheet" href="<?= BASE_URL ?>assets/css/especificos/administracion_usuarios.css">
+  <?php endif; ?>
   <!-- Notas rápidas -->
   <link rel="stylesheet" href="<?= BASE_URL ?>assets/css/especificos/notas-rapidas.css">
 </head>
