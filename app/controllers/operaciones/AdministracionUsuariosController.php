@@ -36,17 +36,51 @@ class AdministracionUsuariosController extends BaseController
         $datos['nombre_pagina'] = $pagina;
         $datos['tarea'] = 'Administración de usuarios';
 
+        // =========================
         // Breadcrumb
-        $breadcrumb = [
-            [
-                'tarea' => 'Administración',
+        // =========================
+
+        $breadcrumb = [];
+
+        // Panel principal
+        if ($pagina === 'Administración de usuarios') {
+
+            $breadcrumb[] = [
+                'tarea' => 'Administración de usuarios',
                 'href' => '#'
-            ],
-            [
-                'tarea' => $pagina,
+            ];
+
+        }
+
+        // Registro de usuarios
+        elseif ($pagina === 'Usuarios registrados') {
+
+            $breadcrumb[] = [
+                'tarea' => 'Administración de usuarios',
+                'href' => BASE_URL . 'administracion/usuarios'
+            ];
+
+            $breadcrumb[] = [
+                'tarea' => 'Usuarios registrados',
                 'href' => '#'
-            ]
-        ];
+            ];
+
+        }
+
+        // Historial general o individual
+        elseif ($pagina === 'Historial de actividad') {
+
+            $breadcrumb[] = [
+                'tarea' => 'Administración de usuarios',
+                'href' => BASE_URL . 'administracion/usuarios'
+            ];
+
+            $breadcrumb[] = [
+                'tarea' => 'Historial de actividad',
+                'href' => '#'
+            ];
+
+        }
 
         $datos['breadcrumb'] = breadcrumb(
             $datos['tarea'],
