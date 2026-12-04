@@ -304,6 +304,11 @@ class Adjudicados
 
             FROM adjudicados ad
 
+            INNER JOIN cotizaciones c
+                ON c.id = ad.cotizacion_id
+                AND c.eliminado = 0
+                AND c.estatus = 'enviado'
+
             LEFT JOIN analistas a
                 ON a.id = ad.analista_id
 
@@ -353,6 +358,58 @@ class Adjudicados
             'total_adjudicados' =>
                 $resultado['total_adjudicados'] ?? 0
         ];
+    }
+
+    // =========================
+    // Validar cotización enviada
+    // =========================
+    public function cotizacionEnviadaExiste($cotizacionId)
+    {
+        $sql = "
+            SELECT id
+            FROM cotizaciones
+            WHERE id = :id
+            AND eliminado = 0
+            AND estatus = 'enviado'
+            LIMIT 1
+        ";
+
+        $stmt = $this->db->prepare($sql);
+
+        $stmt->execute([
+            ':id' => (int) $cotizacionId
+        ]);
+
+        return (bool) $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+
+    // =========================
+    // Validar adjudicación con cotización enviada
+    // =========================
+    public function adjudicadoConCotizacionEnviadaExiste($adjudicadoId)
+    {
+        $sql = "
+            SELECT ad.id
+            FROM adjudicados ad
+
+            INNER JOIN cotizaciones c
+                ON c.id = ad.cotizacion_id
+
+            WHERE ad.id = :id
+            AND ad.eliminado = 0
+            AND c.eliminado = 0
+            AND c.estatus = 'enviado'
+
+            LIMIT 1
+        ";
+
+        $stmt = $this->db->prepare($sql);
+
+        $stmt->execute([
+            ':id' => (int) $adjudicadoId
+        ]);
+
+        return (bool) $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
 }

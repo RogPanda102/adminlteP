@@ -321,6 +321,29 @@ class ServiciosController extends BaseController
             'actualizado_por'     => null
 
         ];
+
+        // ========================================
+        // VALIDAR ADJUDICACIÓN Y COTIZACIÓN
+        // ========================================
+
+        $adjudicadosModelo = new Adjudicados();
+
+        if (
+            empty($datos['adjudicado_id']) ||
+            !$adjudicadosModelo->adjudicadoConCotizacionEnviadaExiste(
+                $datos['adjudicado_id']
+            )
+        ) {
+            mensaje(
+                'No se puede registrar el servicio. Debe seleccionar una adjudicación vinculada a una cotización enviada.',
+                ALERT_DANGER,
+                4000
+            );
+
+            redirect('servicios/' . ($datos['anio'] ?: date('Y')));
+            exit;
+        }
+
         // ========================================
         // CALCULAR FECHAS DEL SERVICIO
         // ========================================
