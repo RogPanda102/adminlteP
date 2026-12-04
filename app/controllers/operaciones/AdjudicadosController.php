@@ -241,7 +241,28 @@ class AdjudicadosController extends BaseController
             $_SESSION['usuario_id']
         ];
         
-        
+        // ========================================
+        // VALIDAR COTIZACIÓN ENVIADA
+        // ========================================
+
+        if (
+            empty($datos['cotizacion_id']) ||
+            !$modelo->cotizacionEnviadaExiste($datos['cotizacion_id'])
+        ) {
+            mensaje(
+                'No se puede registrar la adjudicación. Debe seleccionar una cotización con estatus enviado.',
+                ALERT_DANGER,
+                4000
+            );
+
+            redirect('adjudicados/' . $datos['anio']);
+            exit;
+        }
+
+        // ========================================
+        // GUARDAR ADJUDICACIÓN
+        // ========================================
+
         $adjudicadoId = $modelo->guardar($datos);
 
         if ($adjudicadoId) {
@@ -354,6 +375,22 @@ class AdjudicadosController extends BaseController
             'actualizado_por' => $_SESSION['usuario_id']
 
         ];
+
+        // ========================================
+        // VALIDAR COTIZACIÓN ENVIADA
+        // ========================================
+
+        if (
+            empty($datos['cotizacion_id']) ||
+            !$modelo->cotizacionEnviadaExiste($datos['cotizacion_id'])
+        ) {
+            echo json_encode([
+                'success' => false,
+                'message' => 'Debe seleccionar una cotización con estatus enviado.'
+            ]);
+
+            return;
+        }
 
         // =========================
         // HISTORIAL
