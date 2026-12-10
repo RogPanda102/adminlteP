@@ -1245,22 +1245,16 @@ function inicializarDocumentos(config = {}) {
     // =====================================================
 
     btnConfirmarDocumento?.addEventListener('click', async () => {
-        const tipo = selectDocumentoTipo?.value || '';
+        const clasificacionId = selectDocumentoTipo?.value || '';
         const archivos = [...archivosDocumentoSeleccionados];
 
-        if (!tipo) {
-            toastr.warning('Selecciona el tipo de documento.');
+        if (!clasificacionId) {
+            toastr.warning('Selecciona la clasificación del documento.');
             selectDocumentoTipo?.focus();
             return;
         }
 
         if (!archivos.length) {
-            toastr.warning('Selecciona al menos un archivo.');
-            btnSeleccionarDocumentos?.focus();
-            return;
-        }
-
-                if (!archivos.length) {
             toastr.warning('Selecciona al menos un archivo.');
             btnSeleccionarDocumentos?.focus();
             return;
@@ -1310,7 +1304,7 @@ function inicializarDocumentos(config = {}) {
                 const formData = new FormData();
                 formData.append('modulo', modulo);
                 formData.append('registro_id', registroId);
-                formData.append('tipo', tipo);
+                formData.append('clasificacion_id', clasificacionId);
                 formData.append('archivo', archivo);
 
                 try {

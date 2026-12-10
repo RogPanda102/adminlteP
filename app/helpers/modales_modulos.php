@@ -756,8 +756,31 @@
         ';
     }
 
+
     function documentos($modulo, $registro_id)
     {
+        require_once APP_PATH . '/models/Documentos.php';
+
+        $modelo = new Documentos();
+        $clasificaciones = $modelo->obtenerClasificacionesActivas();
+
+        $opciones = '<option value="">Seleccionar...</option>';
+
+        foreach ($clasificaciones as $clasificacion) {
+            $id = (int) $clasificacion['id'];
+            $nombre = htmlspecialchars(
+                $clasificacion['nombre'],
+                ENT_QUOTES,
+                'UTF-8'
+            );
+
+            $opciones .= "
+                <option value=\"{$id}\">
+                    {$nombre}
+                </option>
+            ";
+        }
+
         return '
 
         <!-- ========================================================= -->
@@ -879,47 +902,7 @@
                             id="documento-tipo"
                             class="form-select">
 
-                            <option value="">
-
-                                Seleccionar...
-
-                            </option>
-
-                            <option value="solicitud">
-
-                                Solicitud recibida
-
-                            </option>
-
-                            <option value="cotizacion">
-
-                                Cotización enviada
-
-                            </option>
-
-                            <option value="evidencia">
-
-                                Evidencia
-
-                            </option>
-
-                            <option value="factura">
-
-                                Factura
-
-                            </option>
-
-                            <option value="entrega">
-
-                                Entrega
-
-                            </option>
-
-                            <option value="otro">
-
-                                Otros documentos
-
-                            </option>
+                            ' . $opciones . '
 
                         </select>
 
