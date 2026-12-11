@@ -1535,33 +1535,24 @@ function inicializarDocumentos(config = {}) {
 
     
     btnConfirmarDocumento?.addEventListener('click', async () => {
-        const tipo = selectDocumentoTipo?.value || '';
+        const clasificacionId = selectDocumentoTipo?.value || '';
         const archivos = [...archivosDocumentoSeleccionados];
 
-        if (!tipo) {
-            toastr.warning('Selecciona el tipo de documento.');
+        if (!clasificacionId) {
+            toastr.warning('Selecciona la clasificación del documento.');
             selectDocumentoTipo?.focus();
             return;
         }
 
-        if (!archivos.length) {
+                if (!archivos.length) {
             toastr.warning('Selecciona al menos un archivo.');
             btnSeleccionarDocumentos?.focus();
             return;
         }
 
-        // No permitir subir mientras haya archivos procesándose.
-        const hayPendientes = archivos.some(archivo => {
-            const estado = estadoCompresionDocumentos.get(archivo);
-
-            return (
-                estado?.status === 'pendiente' ||
-                estado?.status === 'comprimiendo'
-            );
-        });
-
-        if (hayPendientes) {
-            toastr.info('Espera a que termine el procesamiento de los archivos.');
+                if (!archivos.length) {
+            toastr.warning('Selecciona al menos un archivo.');
+            btnSeleccionarDocumentos?.focus();
             return;
         }
 
@@ -1622,6 +1613,27 @@ function inicializarDocumentos(config = {}) {
                     Enviando ${i + 1} de ${archivos.length}...
                 `;
 
+                const formData = new FormData();
+                formData.append('modulo', modulo);
+                formData.append('registro_id', registroId);
+                formData.append('clasificacion_id', clasificacionId);
+                formData.append('archivo', archivo);
+
+                try {
+                    const url = `${BASE_URL}${modulo}/documentos/subir`;
+
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const json = await response.json();
+
+                    if (!response.ok || !json.success) {
+                        throw new Error(
+                            json.message || 'No fue posible subir el documento.'
+                        );
+                    }
                 
 
                 actualizarEstadoDocumento(archivoOriginal, {

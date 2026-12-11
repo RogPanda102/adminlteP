@@ -70,6 +70,20 @@ class DocumentosController extends BaseController
         );
 
         // =========================
+        // CLASIFICACIONES
+        // =========================
+        $modelo = new Documentos();
+
+        $datos['clasificaciones'] =
+            $modelo->obtenerClasificacionesActivas();
+
+        // =========================
+        // REGISTROS DEL GESTOR
+        // =========================
+        $datos['registros'] =
+            $modelo->obtenerRegistrosGestor();
+
+        // =========================
         // VISTA
         // =========================
         $this->render(
@@ -79,12 +93,13 @@ class DocumentosController extends BaseController
     }
 
 
+
     // =========================
     // OBTENER DOCUMENTOS AJAX
     // =========================
     public function documentos()
     {
-        header('Content-Type: application/json');
+        header('Content-Type: application/json; charset=utf-8');
 
         if (!$this->permitido) {
             http_response_code(403);
@@ -97,16 +112,54 @@ class DocumentosController extends BaseController
             exit;
         }
 
+        $modelo = new Documentos();
+
+        // =================================
+        // CONSULTA AGRUPADA POR FOLIO Y REQ
+        // =================================
+        if (
+            isset($_GET['folio']) &&
+            isset($_GET['req'])
+        ) {
+            $folio = trim($_GET['folio']);
+            $req = trim($_GET['req']);
+
+            $documentos = $modelo->obtenerPorFolioReq(
+                $folio,
+                $req
+            );
+
+            echo json_encode([
+                'success' => true,
+                'data' => $documentos
+            ]);
+
+            exit;
+        }
+
+        // =================================
+        // CONSULTA ORIGINAL POR MÓDULO
+        // Se conserva para los paneles
+        // individuales de documentos.
+        // =================================
         $modulo = trim($_GET['modulo'] ?? '');
 
         $registro_id = (int) (
             $_GET['registro_id'] ?? 0
         );
 
+        $modulosPermitidos = [
+            'cotizaciones',
+            'servicios',
+            'adjudicados'
+        ];
+
         if (
-            $modulo === '' ||
+            !in_array($modulo, $modulosPermitidos, true) ||
             $registro_id <= 0
         ) {
+            http_response_code(400);
+
             echo json_encode([
                 'success' => false,
                 'message' => 'Datos inválidos'
@@ -114,8 +167,6 @@ class DocumentosController extends BaseController
 
             exit;
         }
-
-        $modelo = new Documentos();
 
         $documentos = $modelo->obtenerPorRegistro(
             $modulo,
@@ -129,6 +180,7 @@ class DocumentosController extends BaseController
 
         exit;
     }
+
 
 
     // =========================
@@ -362,16 +414,9 @@ class DocumentosController extends BaseController
     }
 
 
-    // =========================
-    // SUBIR DOCUMENTO AJAX
-    // =========================
+
     public function subirDocumento()
     {
-        // =========================
-        // SERVICIO DE DOCUMENTOS
-        // =========================
-        $servicio = new DocumentosService();
-
         header('Content-Type: application/json');
 
         // =========================
@@ -405,29 +450,54 @@ class DocumentosController extends BaseController
         // =========================
         // DATOS
         // =========================
-        $modulo = trim(
-            $_POST['modulo'] ?? ''
-        );
+        $modulo = trim($_POST['modulo'] ?? '');
 
         $registro_id = (int) (
             $_POST['registro_id'] ?? 0
         );
 
-        $tipo = trim(
-            $_POST['tipo'] ?? ''
+        $clasificacion_id = (int) (
+            $_POST['clasificacion_id'] ?? 0
         );
 
         // =========================
-        // VALIDAR DATOS
+        // VALIDAR MÓDULO
         // =========================
+        $modulosPermitidos = [
+            'cotizaciones',
+            'servicios',
+            'adjudicados'
+        ];
+
         if (
-            $modulo === '' ||
+            !in_array($modulo, $modulosPermitidos, true) ||
             $registro_id <= 0 ||
-            $tipo === ''
+            $clasificacion_id <= 0
         ) {
             echo json_encode([
                 'success' => false,
                 'message' => 'Datos del documento inválidos'
+            ]);
+
+            exit;
+        }
+
+        // =========================
+        // OBTENER CLASIFICACIÓN
+        // =========================
+        $modelo = new Documentos();
+
+        $clasificacion = $modelo->obtenerClasificacionPorId(
+            $clasificacion_id
+        );
+
+        if (
+            !$clasificacion ||
+            (int) $clasificacion['activo'] !== 1
+        ) {
+            echo json_encode([
+                'success' => false,
+                'message' => 'La clasificación seleccionada no existe o está desactivada.'
             ]);
 
             exit;
@@ -453,9 +523,7 @@ class DocumentosController extends BaseController
         // =========================
         // MIME REAL
         // =========================
-        $finfo = new finfo(
-            FILEINFO_MIME_TYPE
-        );
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
 
         $mimeReal = $finfo->file(
             $archivo['tmp_name']
@@ -478,11 +546,7 @@ class DocumentosController extends BaseController
         // VALIDAR MIME
         // =========================
         if (
-            !in_array(
-                $mimeReal,
-                $mimesPermitidos,
-                true
-            )
+            !in_array($mimeReal, $mimesPermitidos, true)
         ) {
             echo json_encode([
                 'success' => false,
@@ -498,11 +562,9 @@ class DocumentosController extends BaseController
         // =========================
         // VALIDAR TAMAÑO
         // =========================
-        $maximoBytes = 5 * 1024 * 1024; // 5 MB
+        $maximoBytes = 5 * 1024 * 1024;
 
-        if (
-            $archivo['size'] > $maximoBytes
-        ) {
+        if ($archivo['size'] > $maximoBytes) {
             echo json_encode([
                 'success' => false,
                 'message' => 'El archivo supera el tamaño máximo permitido de 5 MB.',
@@ -517,9 +579,31 @@ class DocumentosController extends BaseController
         // =========================
         // OBTENER EXTENSIÓN
         // =========================
+        $servicio = new DocumentosService();
+
         $extension = $servicio->obtenerExtensionPorMime(
             $mimeReal
         );
+
+        if (!$extension) {
+            echo json_encode([
+                'success' => false,
+                'message' => 'No se pudo determinar la extensión del archivo.'
+            ]);
+
+            exit;
+        }
+
+        // =========================
+        // CARPETA FÍSICA
+        // =========================
+        // Se conserva una única carpeta física
+        // para no depender de las clasificaciones.
+        //
+        // La clasificación real se guarda en
+        // clasificacion_id.
+        // =========================
+        $tipo = 'otro';
 
         // =========================
         // GUARDAR ARCHIVO FÍSICO
@@ -549,8 +633,6 @@ class DocumentosController extends BaseController
         // =========================
         try {
 
-            $modelo = new Documentos();
-
             $subidoPor = isset($_SESSION['usuario_id'])
                 ? (int) $_SESSION['usuario_id']
                 : null;
@@ -558,6 +640,7 @@ class DocumentosController extends BaseController
             $documentoId = $modelo->guardar(
                 $modulo,
                 $registro_id,
+                $clasificacion_id,
                 $tipo,
                 $archivo['name'],
                 $resultado['nombre_archivo'],
@@ -570,7 +653,9 @@ class DocumentosController extends BaseController
 
         } catch (Throwable $e) {
 
-            // Si falla la BD, eliminamos el archivo físico
+            // =========================
+            // ELIMINAR ARCHIVO SI FALLA BD
+            // =========================
             if (
                 isset($resultado['ruta_fisica']) &&
                 is_file($resultado['ruta_fisica'])
@@ -600,6 +685,9 @@ class DocumentosController extends BaseController
                 'extension' => $extension,
                 'tamano' => $archivo['size'],
                 'tipo' => $tipo,
+                'clasificacion_id' => $clasificacion_id,
+                'clasificacion' => $clasificacion['nombre'],
+                'clasificacion_slug' => $clasificacion['slug'],
                 'modulo' => $modulo,
                 'registro_id' => $registro_id,
                 'nombre_archivo' => $resultado['nombre_archivo'],
@@ -609,4 +697,5 @@ class DocumentosController extends BaseController
 
         exit;
     }
+
 }

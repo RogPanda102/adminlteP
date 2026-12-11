@@ -1,669 +1,438 @@
+
+<?php
+
+$registros = $registros ?? [];
+$clasificaciones = $clasificaciones ?? [];
+
+$totalRegistros = count($registros);
+
+?>
+
 <div class="app-content">
-  <div class="container-fluid">
-    <div class="row g-3">
-      <!-- Folder tree -->
-      <div class="col-lg-3">
-        <div class="d-grid gap-2 mb-3">
-          <button class="btn btn-primary" type="button">
-            <i class="bi bi-cloud-upload me-1" aria-hidden="true"></i>
-            Upload files
-          </button>
-          <button class="btn btn-outline-secondary" type="button">
-            <i class="bi bi-folder-plus me-1" aria-hidden="true"></i>
-            New folder
-          </button>
+    <div class="container-fluid">
+        <div class="row g-3">
+
+            <!-- =========================================
+                 NAVEGACIÓN LATERAL
+            ========================================== -->
+            <div class="col-lg-3">
+
+                <div class="d-grid gap-2 mb-3">
+
+                    <button
+                        class="btn btn-primary"
+                        type="button"
+                        id="btn-inicio-documentos">
+
+                        <i class="bi bi-house me-1"></i>
+                        Todos los registros
+
+                    </button>
+
+                </div>
+
+                <div class="card">
+
+                    <div class="list-group list-group-flush">
+
+                        <a
+                            href="#"
+                            id="nav-todos-registros"
+                            class="list-group-item list-group-item-action active">
+
+                            <i class="bi bi-folder2-open me-2"></i>
+                            Todos los registros
+
+                            <span class="badge text-bg-primary float-end">
+                                <?= $totalRegistros ?>
+                            </span>
+
+                        </a>
+
+                    </div>
+
+                </div>
+
+                <!-- Clasificaciones -->
+                <div class="card mt-3">
+
+                    <div class="card-body">
+
+                        <p class="fw-semibold mb-3 small">
+                            <i class="bi bi-folder2 me-1"></i>
+                            Clasificaciones disponibles
+                        </p>
+
+                        <?php if (!empty($clasificaciones)): ?>
+
+                            <?php foreach ($clasificaciones as $clasificacion): ?>
+
+                                <div class="d-flex align-items-center mb-2 small">
+
+                                    <i class="bi bi-folder-fill text-warning me-2"></i>
+
+                                    <?= htmlspecialchars(
+                                        $clasificacion['nombre'],
+                                        ENT_QUOTES,
+                                        'UTF-8'
+                                    ) ?>
+
+                                </div>
+
+                            <?php endforeach; ?>
+
+                        <?php else: ?>
+
+                            <p class="text-muted small mb-0">
+                                No hay clasificaciones disponibles.
+                            </p>
+
+                        <?php endif; ?>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- =========================================
+                 EXPLORADOR PRINCIPAL
+            ========================================== -->
+            <div class="col-lg-9">
+
+                <div class="card">
+
+                    <!-- ENCABEZADO -->
+                    <div class="card-header d-flex flex-wrap gap-2 align-items-center">
+
+                        <nav aria-label="breadcrumb" class="flex-grow-1">
+
+                            <ol
+                                class="breadcrumb mb-0"
+                                id="breadcrumb-documentos">
+
+                                <li class="breadcrumb-item active" aria-current="page">
+
+                                    <i class="bi bi-house me-1"></i>
+                                    Todos los registros
+
+                                </li>
+
+                            </ol>
+
+                        </nav>
+
+                        <!-- BUSCADOR -->
+                        <div class="input-group input-group-sm" style="width: 17rem">
+
+                            <span class="input-group-text">
+                                <i class="bi bi-search"></i>
+                            </span>
+
+                            <input
+                                type="search"
+                                class="form-control"
+                                id="buscador-documentos"
+                                placeholder="Buscar folio o REQ..."
+                                aria-label="Buscar registros">
+
+                        </div>
+
+                        <!-- TIPO DE VISTA -->
+                        <div
+                            class="btn-group btn-group-sm"
+                            role="group"
+                            aria-label="Tipo de vista">
+
+                            <input
+                                type="radio"
+                                class="btn-check"
+                                name="view"
+                                id="view-grid"
+                                checked>
+
+                            <label
+                                class="btn btn-outline-secondary"
+                                for="view-grid">
+
+                                <i class="bi bi-grid-3x3-gap"></i>
+
+                            </label>
+
+                            <input
+                                type="radio"
+                                class="btn-check"
+                                name="view"
+                                id="view-list">
+
+                            <label
+                                class="btn btn-outline-secondary"
+                                for="view-list">
+
+                                <i class="bi bi-list-ul"></i>
+
+                            </label>
+
+                        </div>
+
+                    </div>
+
+                    <!-- CONTENIDO -->
+                    <div class="card-body">
+
+                        <!-- =================================
+                             VISTA CUADRÍCULA
+                        ================================== -->
+                        <div
+                            id="grid-view"
+                            class="row row-cols-2 row-cols-md-3 row-cols-xl-4 g-3">
+
+                            <?php if (!empty($registros)): ?>
+
+                                <?php foreach ($registros as $registro): ?>
+
+                                    <?php
+                                    $folio = trim((string) ($registro['folio'] ?? ''));
+                                    $req = trim((string) ($registro['req'] ?? ''));
+
+                                    $totalDocumentos = (int) (
+                                        $registro['total_documentos'] ?? 0
+                                    );
+
+                                    $nombreCarpeta =
+                                        'FOLIO: ' .
+                                        ($folio !== '' ? $folio : 'SIN FOLIO') .
+                                        ' | REQ: ' .
+                                        ($req !== '' ? $req : 'SIN REQ');
+                                    ?>
+
+                                    <div class="col item-registro-documento">
+
+                                        <a
+                                            href="#"
+                                            class="card text-center text-decoration-none text-body h-100 carpeta-registro"
+                                            data-folio="<?= htmlspecialchars($folio, ENT_QUOTES, 'UTF-8') ?>"
+                                            data-req="<?= htmlspecialchars($req, ENT_QUOTES, 'UTF-8') ?>">
+
+                                            <div class="card-body d-flex flex-column justify-content-center pb-2">
+
+                                                <i
+                                                    class="bi bi-folder-fill text-warning display-5 mb-3"
+                                                    aria-hidden="true"></i>
+
+                                                <p class="card-title fw-semibold small text-break mb-1">
+
+                                                    FOLIO:
+                                                    <?= $folio !== ''
+                                                        ? htmlspecialchars($folio, ENT_QUOTES, 'UTF-8')
+                                                        : 'SIN FOLIO' ?>
+
+                                                </p>
+
+                                                <p class="small text-secondary text-break mb-0">
+
+                                                    REQ:
+                                                    <?= $req !== ''
+                                                        ? htmlspecialchars($req, ENT_QUOTES, 'UTF-8')
+                                                        : 'SIN REQ' ?>
+
+                                                </p>
+
+                                            </div>
+
+                                            <div class="card-footer bg-transparent small text-secondary py-2">
+
+                                                <div class="d-flex justify-content-center align-items-center">
+
+                                                    <span>
+                                                        <i class="bi bi-file-earmark me-1"></i>
+                                                        <?= $totalDocumentos ?>
+                                                        <?= $totalDocumentos === 1
+                                                            ? 'documento'
+                                                            : 'documentos' ?>
+                                                    </span>
+
+                                                </div>
+
+                                            </div>
+
+                                        </a>
+
+                                    </div>
+
+                                <?php endforeach; ?>
+
+                            <?php else: ?>
+
+                                <div class="col-12">
+
+                                    <div class="text-center py-5">
+
+                                        <i class="bi bi-folder2-open display-3 text-secondary"></i>
+
+                                        <h6 class="mt-3">
+                                            No hay registros disponibles
+                                        </h6>
+
+                                        <p class="text-muted small mb-0">
+                                            Los registros con FOLIO y REQ aparecerán aquí.
+                                        </p>
+
+                                    </div>
+
+                                </div>
+
+                            <?php endif; ?>
+
+                        </div>
+
+                        <!-- =================================
+                             VISTA LISTA
+                        ================================== -->
+                        <div id="list-view" class="d-none">
+
+                            <div class="table-responsive">
+
+                                <table class="table table-hover align-middle mb-0">
+
+                                    <thead>
+                                        <tr>
+                                            <th>Carpeta</th>
+                                            <th>Documentos</th>
+                                            <th class="text-end">Acción</th>
+                                        </tr>
+                                    </thead>
+
+                                    <tbody>
+
+                                        <?php if (!empty($registros)): ?>
+
+                                            <?php foreach ($registros as $registro): ?>
+
+                                                <?php
+                                                $folio = trim((string) ($registro['folio'] ?? ''));
+                                                $req = trim((string) ($registro['req'] ?? ''));
+
+                                                $totalDocumentos = (int) (
+                                                    $registro['total_documentos'] ?? 0
+                                                );
+                                                ?>
+
+                                                <tr
+                                                    class="fila-registro-documento carpeta-registro"
+                                                    role="button"
+                                                    tabindex="0"
+                                                    data-folio="<?= htmlspecialchars($folio, ENT_QUOTES, 'UTF-8') ?>"
+                                                    data-req="<?= htmlspecialchars($req, ENT_QUOTES, 'UTF-8') ?>">
+
+                                                    <td>
+
+                                                        <i class="bi bi-folder-fill text-warning me-2"></i>
+
+                                                        <span class="fw-medium">
+                                                            FOLIO:
+                                                            <?= $folio !== ''
+                                                                ? htmlspecialchars($folio, ENT_QUOTES, 'UTF-8')
+                                                                : 'SIN FOLIO' ?>
+                                                        </span>
+
+                                                        <div class="small text-secondary ms-4">
+                                                            REQ:
+                                                            <?= $req !== ''
+                                                                ? htmlspecialchars($req, ENT_QUOTES, 'UTF-8')
+                                                                : 'SIN REQ' ?>
+                                                        </div>
+
+                                                    </td>
+
+                                                    <td>
+
+                                                        <span class="badge text-bg-secondary">
+                                                            <?= $totalDocumentos ?>
+                                                        </span>
+
+                                                    </td>
+
+                                                    <td class="text-end">
+
+                                                        <button
+                                                            type="button"
+                                                            class="btn btn-sm btn-outline-primary btn-abrir-registro">
+
+                                                            <i class="bi bi-folder2-open"></i>
+                                                            Abrir
+
+                                                        </button>
+
+                                                    </td>
+
+                                                </tr>
+
+                                            <?php endforeach; ?>
+
+                                        <?php else: ?>
+
+                                            <tr>
+                                                <td colspan="3" class="text-center text-muted py-4">
+                                                    No hay registros disponibles.
+                                                </td>
+                                            </tr>
+
+                                        <?php endif; ?>
+
+                                    </tbody>
+
+                                </table>
+
+                            </div>
+
+                        </div>
+
+                        <!-- SIN RESULTADOS -->
+                        <div
+                            id="sin-resultados-documentos"
+                            class="text-center py-5 d-none">
+
+                            <i class="bi bi-search display-4 text-secondary"></i>
+
+                            <h6 class="mt-3">
+                                No se encontraron resultados
+                            </h6>
+
+                            <p class="text-muted small mb-0">
+                                Intenta buscar con otro FOLIO o REQ.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <!-- PIE -->
+                    <div class="card-footer text-secondary small">
+
+                        <span id="contador-documentos">
+                            <?= $totalRegistros ?>
+                            <?= $totalRegistros === 1 ? 'carpeta' : 'carpetas' ?>
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </div>
+
         </div>
-        <div class="card">
-          <div class="list-group list-group-flush">
-            <a
-              href="#"
-              class="list-group-item list-group-item-action d-flex justify-content-between align-items-center active">
-              <span>
-                <i class="bi bi-house me-2" aria-hidden="true"></i>
-                My Drive
-              </span>
-              <small class="opacity-75">24</small>
-            </a>
-            <a
-              href="#"
-              class="list-group-item list-group-item-action d-flex justify-content-between align-items-center ps-4">
-              <span>
-                <i class="bi bi-folder me-2" aria-hidden="true"></i>
-                Documents
-              </span>
-              <small class="opacity-75">12</small>
-            </a>
-            <a
-              href="#"
-              class="list-group-item list-group-item-action d-flex justify-content-between align-items-center ps-4 active">
-              <span>
-                <i class="bi bi-folder me-2" aria-hidden="true"></i>
-                Design
-              </span>
-              <small class="opacity-75">8</small>
-            </a>
-            <a
-              href="#"
-              class="list-group-item list-group-item-action d-flex justify-content-between align-items-center ps-5">
-              <span>
-                <i class="bi bi-folder me-2" aria-hidden="true"></i>
-                v2.4 candidates
-              </span>
-              <small class="opacity-75">4</small> </a><a
-              href="#"
-              class="list-group-item list-group-item-action d-flex justify-content-between align-items-center ps-5">
-              <span>
-                <i class="bi bi-folder me-2" aria-hidden="true"></i>
-                Archive
-              </span>
-              <small class="opacity-75">28</small>
-            </a>
-            <a
-              href="#"
-              class="list-group-item list-group-item-action d-flex justify-content-between align-items-center ps-4">
-              <span>
-                <i class="bi bi-folder me-2" aria-hidden="true"></i>
-                Invoices
-              </span>
-              <small class="opacity-75">41</small>
-            </a>
-            <a
-              href="#"
-              class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
-              <span>
-                <i class="bi bi-people me-2" aria-hidden="true"></i>
-                Shared with me
-              </span>
-              <small class="opacity-75">9</small>
-            </a>
-            <a
-              href="#"
-              class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
-              <span>
-                <i class="bi bi-star me-2" aria-hidden="true"></i>
-                Starred
-              </span>
-              <small class="opacity-75">6</small>
-            </a>
-            <a
-              href="#"
-              class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
-              <span>
-                <i class="bi bi-clock-history me-2" aria-hidden="true"></i>
-                Recent
-              </span>
-            </a>
-            <a
-              href="#"
-              class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
-              <span>
-                <i class="bi bi-trash me-2" aria-hidden="true"></i>
-                Trash
-              </span>
-              <small class="opacity-75">3</small>
-            </a>
-          </div>
-        </div>
-        <div class="card mt-3">
-          <div class="card-body">
-            <p class="fw-semibold mb-2 small">
-              <i class="bi bi-cloud me-1" aria-hidden="true"></i>
-              Storage
-            </p>
-            <div class="progress mb-2" style="height: 8px">
-              <div
-                class="progress-bar"
-                role="progressbar"
-                style="width: 62%"
-                aria-valuenow="62"
-                aria-valuemin="0"
-                aria-valuemax="100"></div>
-            </div>
-            <small class="text-secondary"> 6.2 GB of 10 GB used </small>
-          </div>
-        </div>
-      </div>
-      <!-- File browser -->
-      <div class="col-lg-9">
-        <div class="card">
-          <div class="card-header d-flex flex-wrap gap-2 align-items-center">
-            <nav aria-label="breadcrumb" class="flex-grow-1">
-              <ol class="breadcrumb mb-0">
-                <li class="breadcrumb-item">
-                  <a href="#">
-                    <i class="bi bi-house" aria-hidden="true"></i>
-                  </a>
-                </li>
-                <li class="breadcrumb-item">
-                  <a href="#">My Drive</a>
-                </li>
-                <li class="breadcrumb-item active" aria-current="page">Design</li>
-              </ol>
-            </nav>
-            <div class="input-group input-group-sm" style="width: 14rem">
-              <span class="input-group-text">
-                <i class="bi bi-search" aria-hidden="true"></i>
-              </span>
-              <input
-                type="search"
-                class="form-control"
-                placeholder="Search files&hellip;"
-                aria-label="Search files" />
-            </div>
-            <div class="btn-group btn-group-sm" role="group" aria-label="View">
-              <input type="radio" class="btn-check" name="view" id="view-grid" checked />
-              <label class="btn btn-outline-secondary" for="view-grid">
-                <i class="bi bi-grid-3x3-gap" aria-hidden="true"></i>
-              </label>
-              <input type="radio" class="btn-check" name="view" id="view-list" />
-              <label class="btn btn-outline-secondary" for="view-list">
-                <i class="bi bi-list-ul" aria-hidden="true"></i>
-              </label>
-            </div>
-          </div>
-          <div class="card-body">
-            <!-- Grid view -->
-            <div id="grid-view" class="row row-cols-2 row-cols-md-3 row-cols-xl-4 g-3">
-              <div class="col">
-                <a
-                  href="#"
-                  class="card text-center text-decoration-none text-body h-100 position-relative">
-                  <div class="card-body d-flex flex-column justify-content-center pb-2">
-                    <i
-                      class="bi bi-folder-fill text-warning display-5 mb-3"
-                      aria-hidden="true"></i>
-                    <p class="card-title fw-medium small text-break mb-0">
-                      Customer interviews
-                    </p>
-                  </div>
-                  <div class="card-footer bg-transparent small text-secondary py-2">
-                    <div class="d-flex justify-content-between align-items-center gap-2">
-                      <span class="text-truncate" title="—">
-                        <i class="bi bi-folder me-1" aria-hidden="true"></i>
-                        Folder
-                      </span>
-                      <span class="text-truncate" title="Today"> Today </span>
-                    </div>
-                  </div>
-                </a>
-              </div>
-              <div class="col">
-                <a
-                  href="#"
-                  class="card text-center text-decoration-none text-body h-100 position-relative">
-                  <span class="badge text-bg-info position-absolute top-0 end-0 m-2">
-                    <i class="bi bi-people-fill me-1" aria-hidden="true"></i>
-                    Shared
-                  </span>
-                  <div class="card-body d-flex flex-column justify-content-center pb-2">
-                    <i
-                      class="bi bi-folder-fill text-warning display-5 mb-3"
-                      aria-hidden="true"></i>
-                    <p class="card-title fw-medium small text-break mb-0">Q2 planning</p>
-                  </div>
-                  <div class="card-footer bg-transparent small text-secondary py-2">
-                    <div class="d-flex justify-content-between align-items-center gap-2">
-                      <span class="text-truncate" title="—">
-                        <i class="bi bi-folder me-1" aria-hidden="true"></i>
-                        Folder
-                      </span>
-                      <span class="text-truncate" title="Yesterday"> Yesterday </span>
-                    </div>
-                  </div>
-                </a>
-              </div>
-              <div class="col">
-                <a
-                  href="#"
-                  class="card text-center text-decoration-none text-body h-100 position-relative">
-                  <div class="card-body d-flex flex-column justify-content-center pb-2">
-                    <i
-                      class="bi bi-file-earmark-pdf-fill text-danger display-5 mb-3"
-                      aria-hidden="true"></i>
-                    <p class="card-title fw-medium small text-break mb-0">
-                      design-review.pdf
-                    </p>
-                  </div>
-                  <div class="card-footer bg-transparent small text-secondary py-2">
-                    <div class="d-flex justify-content-between align-items-center gap-2">
-                      <span class="text-truncate" title="1.4 MB"> 1.4 MB </span>
-                      <span class="text-truncate" title="10:42 AM"> 10:42 AM </span>
-                    </div>
-                  </div>
-                </a>
-              </div>
-              <div class="col">
-                <a
-                  href="#"
-                  class="card text-center text-decoration-none text-body h-100 position-relative">
-                  <div class="card-body d-flex flex-column justify-content-center pb-2">
-                    <i
-                      class="bi bi-file-earmark-image-fill text-primary display-5 mb-3"
-                      aria-hidden="true"></i>
-                    <p class="card-title fw-medium small text-break mb-0">
-                      focus-ring-dark.png
-                    </p>
-                  </div>
-                  <div class="card-footer bg-transparent small text-secondary py-2">
-                    <div class="d-flex justify-content-between align-items-center gap-2">
-                      <span class="text-truncate" title="320 KB"> 320 KB </span>
-                      <span class="text-truncate" title="10:38 AM"> 10:38 AM </span>
-                    </div>
-                  </div>
-                </a>
-              </div>
-              <div class="col">
-                <a
-                  href="#"
-                  class="card text-center text-decoration-none text-body h-100 position-relative">
-                  <div class="card-body d-flex flex-column justify-content-center pb-2">
-                    <i
-                      class="bi bi-file-earmark-pdf-fill text-danger display-5 mb-3"
-                      aria-hidden="true"></i>
-                    <p class="card-title fw-medium small text-break mb-0">
-                      INV-2026-00428.pdf
-                    </p>
-                  </div>
-                  <div class="card-footer bg-transparent small text-secondary py-2">
-                    <div class="d-flex justify-content-between align-items-center gap-2">
-                      <span class="text-truncate" title="184 KB"> 184 KB </span>
-                      <span class="text-truncate" title="Yesterday"> Yesterday </span>
-                    </div>
-                  </div>
-                </a>
-              </div>
-              <div class="col">
-                <a
-                  href="#"
-                  class="card text-center text-decoration-none text-body h-100 position-relative">
-                  <span class="badge text-bg-info position-absolute top-0 end-0 m-2">
-                    <i class="bi bi-people-fill me-1" aria-hidden="true"></i>
-                    Shared
-                  </span>
-                  <div class="card-body d-flex flex-column justify-content-center pb-2">
-                    <i
-                      class="bi bi-file-earmark-word-fill text-info display-5 mb-3"
-                      aria-hidden="true"></i>
-                    <p class="card-title fw-medium small text-break mb-0">roadmap.docx</p>
-                  </div>
-                  <div class="card-footer bg-transparent small text-secondary py-2">
-                    <div class="d-flex justify-content-between align-items-center gap-2">
-                      <span class="text-truncate" title="47 KB"> 47 KB </span>
-                      <span class="text-truncate" title="Yesterday"> Yesterday </span>
-                    </div>
-                  </div>
-                </a>
-              </div>
-              <div class="col">
-                <a
-                  href="#"
-                  class="card text-center text-decoration-none text-body h-100 position-relative">
-                  <div class="card-body d-flex flex-column justify-content-center pb-2">
-                    <i
-                      class="bi bi-file-earmark-spreadsheet-fill text-success display-5 mb-3"
-                      aria-hidden="true"></i>
-                    <p class="card-title fw-medium small text-break mb-0">
-                      analytics-may.xlsx
-                    </p>
-                  </div>
-                  <div class="card-footer bg-transparent small text-secondary py-2">
-                    <div class="d-flex justify-content-between align-items-center gap-2">
-                      <span class="text-truncate" title="92 KB"> 92 KB </span>
-                      <span class="text-truncate" title="May 16"> May 16 </span>
-                    </div>
-                  </div>
-                </a>
-              </div>
-              <div class="col">
-                <a
-                  href="#"
-                  class="card text-center text-decoration-none text-body h-100 position-relative">
-                  <div class="card-body d-flex flex-column justify-content-center pb-2">
-                    <i
-                      class="bi bi-file-earmark-zip-fill text-secondary display-5 mb-3"
-                      aria-hidden="true"></i>
-                    <p class="card-title fw-medium small text-break mb-0">
-                      site-export-2026-05.zip
-                    </p>
-                  </div>
-                  <div class="card-footer bg-transparent small text-secondary py-2">
-                    <div class="d-flex justify-content-between align-items-center gap-2">
-                      <span class="text-truncate" title="12.3 MB"> 12.3 MB </span>
-                      <span class="text-truncate" title="May 14"> May 14 </span>
-                    </div>
-                  </div>
-                </a>
-              </div>
-              <div class="col">
-                <a
-                  href="#"
-                  class="card text-center text-decoration-none text-body h-100 position-relative">
-                  <div class="card-body d-flex flex-column justify-content-center pb-2">
-                    <i
-                      class="bi bi-file-earmark-code-fill text-primary display-5 mb-3"
-                      aria-hidden="true"></i>
-                    <p class="card-title fw-medium small text-break mb-0">main.tsx</p>
-                  </div>
-                  <div class="card-footer bg-transparent small text-secondary py-2">
-                    <div class="d-flex justify-content-between align-items-center gap-2">
-                      <span class="text-truncate" title="8 KB"> 8 KB </span>
-                      <span class="text-truncate" title="May 12"> May 12 </span>
-                    </div>
-                  </div>
-                </a>
-              </div>
-            </div>
-            <!-- List view -->
-            <div id="list-view" class="d-none">
-              <div class="table-responsive">
-                <table class="table align-middle mb-0">
-                  <thead>
-                    <tr>
-                      <th>Name</th>
-                      <th>Size</th>
-                      <th>Modified</th>
-                      <th class="text-end">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>
-                        <i
-                          class="bi bi-folder-fill text-warning me-2"
-                          aria-hidden="true"></i>
-                        Customer interviews
-                      </td>
-                      <td>—</td>
-                      <td>Today</td>
-                      <td class="text-end">
-                        <div class="btn-group btn-group-sm">
-                          <button
-                            class="btn btn-outline-secondary"
-                            type="button"
-                            title="Download">
-                            <i class="bi bi-download" aria-hidden="true"></i>
-                          </button>
-                          <button
-                            class="btn btn-outline-secondary"
-                            type="button"
-                            title="Share">
-                            <i class="bi bi-share" aria-hidden="true"></i>
-                          </button>
-                          <button
-                            class="btn btn-outline-danger"
-                            type="button"
-                            title="Delete">
-                            <i class="bi bi-trash" aria-hidden="true"></i>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>
-                        <i
-                          class="bi bi-folder-fill text-warning me-2"
-                          aria-hidden="true"></i>
-                        Q2 planning
-                        <span class="badge text-bg-info ms-2"> Shared </span>
-                      </td>
-                      <td>—</td>
-                      <td>Yesterday</td>
-                      <td class="text-end">
-                        <div class="btn-group btn-group-sm">
-                          <button
-                            class="btn btn-outline-secondary"
-                            type="button"
-                            title="Download">
-                            <i class="bi bi-download" aria-hidden="true"></i>
-                          </button>
-                          <button
-                            class="btn btn-outline-secondary"
-                            type="button"
-                            title="Share">
-                            <i class="bi bi-share" aria-hidden="true"></i>
-                          </button>
-                          <button
-                            class="btn btn-outline-danger"
-                            type="button"
-                            title="Delete">
-                            <i class="bi bi-trash" aria-hidden="true"></i>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>
-                        <i
-                          class="bi bi-file-earmark-pdf-fill text-danger me-2"
-                          aria-hidden="true"></i>
-                        design-review.pdf
-                      </td>
-                      <td>1.4 MB</td>
-                      <td>10:42 AM</td>
-                      <td class="text-end">
-                        <div class="btn-group btn-group-sm">
-                          <button
-                            class="btn btn-outline-secondary"
-                            type="button"
-                            title="Download">
-                            <i class="bi bi-download" aria-hidden="true"></i>
-                          </button>
-                          <button
-                            class="btn btn-outline-secondary"
-                            type="button"
-                            title="Share">
-                            <i class="bi bi-share" aria-hidden="true"></i>
-                          </button>
-                          <button
-                            class="btn btn-outline-danger"
-                            type="button"
-                            title="Delete">
-                            <i class="bi bi-trash" aria-hidden="true"></i>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>
-                        <i
-                          class="bi bi-file-earmark-image-fill text-primary me-2"
-                          aria-hidden="true"></i>
-                        focus-ring-dark.png
-                      </td>
-                      <td>320 KB</td>
-                      <td>10:38 AM</td>
-                      <td class="text-end">
-                        <div class="btn-group btn-group-sm">
-                          <button
-                            class="btn btn-outline-secondary"
-                            type="button"
-                            title="Download">
-                            <i class="bi bi-download" aria-hidden="true"></i>
-                          </button>
-                          <button
-                            class="btn btn-outline-secondary"
-                            type="button"
-                            title="Share">
-                            <i class="bi bi-share" aria-hidden="true"></i>
-                          </button>
-                          <button
-                            class="btn btn-outline-danger"
-                            type="button"
-                            title="Delete">
-                            <i class="bi bi-trash" aria-hidden="true"></i>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>
-                        <i
-                          class="bi bi-file-earmark-pdf-fill text-danger me-2"
-                          aria-hidden="true"></i>
-                        INV-2026-00428.pdf
-                      </td>
-                      <td>184 KB</td>
-                      <td>Yesterday</td>
-                      <td class="text-end">
-                        <div class="btn-group btn-group-sm">
-                          <button
-                            class="btn btn-outline-secondary"
-                            type="button"
-                            title="Download">
-                            <i class="bi bi-download" aria-hidden="true"></i>
-                          </button>
-                          <button
-                            class="btn btn-outline-secondary"
-                            type="button"
-                            title="Share">
-                            <i class="bi bi-share" aria-hidden="true"></i>
-                          </button>
-                          <button
-                            class="btn btn-outline-danger"
-                            type="button"
-                            title="Delete">
-                            <i class="bi bi-trash" aria-hidden="true"></i>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>
-                        <i
-                          class="bi bi-file-earmark-word-fill text-info me-2"
-                          aria-hidden="true"></i>
-                        roadmap.docx
-                        <span class="badge text-bg-info ms-2"> Shared </span>
-                      </td>
-                      <td>47 KB</td>
-                      <td>Yesterday</td>
-                      <td class="text-end">
-                        <div class="btn-group btn-group-sm">
-                          <button
-                            class="btn btn-outline-secondary"
-                            type="button"
-                            title="Download">
-                            <i class="bi bi-download" aria-hidden="true"></i>
-                          </button>
-                          <button
-                            class="btn btn-outline-secondary"
-                            type="button"
-                            title="Share">
-                            <i class="bi bi-share" aria-hidden="true"></i>
-                          </button>
-                          <button
-                            class="btn btn-outline-danger"
-                            type="button"
-                            title="Delete">
-                            <i class="bi bi-trash" aria-hidden="true"></i>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>
-                        <i
-                          class="bi bi-file-earmark-spreadsheet-fill text-success me-2"
-                          aria-hidden="true"></i>
-                        analytics-may.xlsx
-                      </td>
-                      <td>92 KB</td>
-                      <td>May 16</td>
-                      <td class="text-end">
-                        <div class="btn-group btn-group-sm">
-                          <button
-                            class="btn btn-outline-secondary"
-                            type="button"
-                            title="Download">
-                            <i class="bi bi-download" aria-hidden="true"></i>
-                          </button>
-                          <button
-                            class="btn btn-outline-secondary"
-                            type="button"
-                            title="Share">
-                            <i class="bi bi-share" aria-hidden="true"></i>
-                          </button>
-                          <button
-                            class="btn btn-outline-danger"
-                            type="button"
-                            title="Delete">
-                            <i class="bi bi-trash" aria-hidden="true"></i>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>
-                        <i
-                          class="bi bi-file-earmark-zip-fill text-secondary me-2"
-                          aria-hidden="true"></i>
-                        site-export-2026-05.zip
-                      </td>
-                      <td>12.3 MB</td>
-                      <td>May 14</td>
-                      <td class="text-end">
-                        <div class="btn-group btn-group-sm">
-                          <button
-                            class="btn btn-outline-secondary"
-                            type="button"
-                            title="Download">
-                            <i class="bi bi-download" aria-hidden="true"></i>
-                          </button>
-                          <button
-                            class="btn btn-outline-secondary"
-                            type="button"
-                            title="Share">
-                            <i class="bi bi-share" aria-hidden="true"></i>
-                          </button>
-                          <button
-                            class="btn btn-outline-danger"
-                            type="button"
-                            title="Delete">
-                            <i class="bi bi-trash" aria-hidden="true"></i>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>
-                        <i
-                          class="bi bi-file-earmark-code-fill text-primary me-2"
-                          aria-hidden="true"></i>
-                        main.tsx
-                      </td>
-                      <td>8 KB</td>
-                      <td>May 12</td>
-                      <td class="text-end">
-                        <div class="btn-group btn-group-sm">
-                          <button
-                            class="btn btn-outline-secondary"
-                            type="button"
-                            title="Download">
-                            <i class="bi bi-download" aria-hidden="true"></i>
-                          </button>
-                          <button
-                            class="btn btn-outline-secondary"
-                            type="button"
-                            title="Share">
-                            <i class="bi bi-share" aria-hidden="true"></i>
-                          </button>
-                          <button
-                            class="btn btn-outline-danger"
-                            type="button"
-                            title="Delete">
-                            <i class="bi bi-trash" aria-hidden="true"></i>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-          <div class="card-footer text-secondary small">9 items</div>
-        </div>
-      </div>
     </div>
-  </div>
 </div>
+
+<script>
+    window.ADMIN_DOCUMENTOS_CONFIG = {
+        baseUrl: <?= json_encode(rtrim(BASE_URL, '/')) ?>,
+        clasificaciones: <?= json_encode(
+            $clasificaciones ?? $datos['clasificaciones'] ?? [],
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+        ) ?>
+    };
+</script>
+
+<script src="<?= BASE_URL ?>assets/js/especificos/documentos/administrador_documentos.js?v=1"></script>
