@@ -45,9 +45,16 @@ function inicializarDocumentos(config = {}) {
     const btnSeleccionarDocumentos =
         document.getElementById('btn-seleccionar-documentos');
 
-    // La lista se mantiene en memoria.
-    // No dependemos de input.files para conservar la seleccion.
+    // Archivos seleccionados, conservando el archivo original como referencia.
     let archivosDocumentoSeleccionados = [];
+
+    // Estado individual de cada archivo.
+    const estadoCompresionDocumentos = new WeakMap();
+
+    // Cola de archivos pendientes de compresión.
+    let colaProcesamientoDocumentos = [];
+    let procesandoArchivosDocumento = false;
+    let subiendoDocumentos = false;
 
     // =====================================================
     // CONSTANTES
@@ -78,8 +85,6 @@ function inicializarDocumentos(config = {}) {
     ];
 
     const maximoBytes = 5 * 1024 * 1024;
-    const estadoCompresionDocumentos = new WeakMap();
-    let procesandoArchivosDocumento = false;
 
     // =====================================================
     // UTILIDADES
@@ -135,7 +140,10 @@ function inicializarDocumentos(config = {}) {
     }
 
     
-    async function comprimirImagenDocumento(archivo) {
+    async function comprimirImagenDocumento(
+        archivo,
+        onProgress = () => {}
+    ) {
         const tipo = archivo.type;
         const esJPEG = tipo === 'image/jpeg';
         const esPNG = tipo === 'image/png';
@@ -186,6 +194,9 @@ function inicializarDocumentos(config = {}) {
                 ? [0.85, 0.70, 0.55, 0.40, 0.30]
                 : [undefined];
 
+            const totalPasos = escalas.length * calidades.length;
+            let pasosCompletados = 0;
+
             for (const escala of escalas) {
                 const canvas = document.createElement('canvas');
 
@@ -232,10 +243,16 @@ function inicializarDocumentos(config = {}) {
                     // Conservar la versión de menor tamaño encontrada.
                     if (candidato.size < mejorArchivo.size) {
                         mejorArchivo = candidato;
+                        pasosCompletados++;
+
+                        onProgress(
+                            Math.round((pasosCompletados / totalPasos) * 100)
+                        );
                     }
 
                     // Detenerse cuando ya cumple el límite.
                     if (candidato.size <= maximoBytes) {
+                        onProgress(100);
                         return {
                             archivo: candidato,
                             comprimido: candidato !== archivo,
@@ -295,7 +312,10 @@ function inicializarDocumentos(config = {}) {
     // COMPRESION REAL DE PDF EN EL NAVEGADOR
     // =====================================================
 
-    async function comprimirPDFDocumento(archivo) {
+    async function comprimirPDFDocumento(
+        archivo,
+        onProgress = () => {}
+    ) {
         if (
             typeof pdfjsLib === 'undefined' ||
             typeof window.jspdf === 'undefined'
@@ -332,6 +352,9 @@ function inicializarDocumentos(config = {}) {
             }).promise;
 
             const { jsPDF } = window.jspdf;
+
+            const totalPasos = intentos.length * pdfCargado.numPages;
+            let pasosCompletados = 0;
 
             for (const intento of intentos) {
                 let documentoNuevo = null;
@@ -429,10 +452,16 @@ function inicializarDocumentos(config = {}) {
                         canvas.width = 1;
                         canvas.height = 1;
                         pagina.cleanup();
+
+                        // Actualizar avance del procesamiento.
+                        pasosCompletados++;
+
+                        onProgress(
+                            Math.round((pasosCompletados / totalPasos) * 100)
+                        );
                     }
 
                     const blob = documentoNuevo.output('blob');
-
                     const candidato = new File(
                         [blob],
                         archivo.name,
@@ -448,6 +477,7 @@ function inicializarDocumentos(config = {}) {
 
                     // Detenerse si ya cumple el límite.
                     if (candidato.size <= maximoBytes) {
+                        onProgress(100);
                         return {
                             archivo: candidato,
                             comprimido: true,
@@ -460,7 +490,7 @@ function inicializarDocumentos(config = {}) {
                     documentoNuevo = null;
                 }
             }
-
+            onProgress(100);
             return {
                 archivo: mejorArchivo,
                 comprimido: mejorArchivo !== archivo,
@@ -494,6 +524,7 @@ function inicializarDocumentos(config = {}) {
 
     function limpiarArchivosSeleccionados() {
         archivosDocumentoSeleccionados = [];
+        colaProcesamientoDocumentos = [];
 
         if (inputDocumentoArchivo) {
             inputDocumentoArchivo.value = '';
@@ -517,62 +548,143 @@ function inicializarDocumentos(config = {}) {
             ? partes.pop().toLowerCase()
             : '';
     }
-    // Carga de archivos 
+    // =====================================================
+    // ARCHIVOS SELECCIONADOS Y COLA DE PROCESAMIENTO
+    // =====================================================
+
+    function calcularReduccionDocumento(original, final) {
+        if (!original || final === undefined || final >= original) {
+            return 0;
+        }
+
+        return Math.round(((original - final) / original) * 100);
+    }
+    
+
+    function actualizarEstadoDocumento(archivoOriginal, cambios) {
+        const estado = estadoCompresionDocumentos.get(archivoOriginal);
+
+        if (!estado) return;
+
+        estadoCompresionDocumentos.set(archivoOriginal, {
+            ...estado,
+            ...cambios
+        });
+
+        renderizarArchivosDocumento();
+    }
+
     async function agregarArchivosDocumento(listaArchivos) {
         const archivos = Array.from(listaArchivos || []);
 
-        if (!archivos.length || procesandoArchivosDocumento) {
+        if (!archivos.length) return;
+
+        if (subiendoDocumentos) {
+            mostrarAviso('Espera a que termine la subida actual.');
             return;
         }
 
-        const archivosPesados = archivos.filter(
-            archivo => archivo.size > maximoBytes
-        );
+        for (const archivo of archivos) {
+            const extension = obtenerExtension(archivo.name);
 
-        if (archivosPesados.length) {
-            mostrarAviso(
-                'Algunos archivos superan el límite. Se intentará reducir ' +
-                'su tamaño para ser almacenados y guardados correctamente.'
+            if (!extensionesPermitidas.includes(extension)) {
+                mostrarAviso(
+                    `${archivo.name}: la extensión no está permitida.`
+                );
+                continue;
+            }
+
+            if (
+                archivo.type &&
+                !mimesPermitidos.includes(archivo.type)
+            ) {
+                mostrarAviso(
+                    `${archivo.name}: el tipo de archivo no está permitido.`
+                );
+                continue;
+            }
+
+            const duplicado = archivosDocumentoSeleccionados.some(
+                existente =>
+                    existente.name === archivo.name &&
+                    existente.size === archivo.size &&
+                    existente.lastModified === archivo.lastModified
             );
+
+            if (duplicado) continue;
+
+            archivosDocumentoSeleccionados.push(archivo);
+
+            estadoCompresionDocumentos.set(archivo, {
+                status: archivo.size > maximoBytes
+                    ? 'pendiente'
+                    : 'listo',
+                archivoFinal: archivo,
+                comprimido: false,
+                errorPeso: false,
+                tamanoOriginal: archivo.size,
+                progreso: 0,
+                mensaje: ''
+            });
+
+            if (archivo.size > maximoBytes) {
+                colaProcesamientoDocumentos.push(archivo);
+            }
         }
+
+        // Mostrar inmediatamente todos los archivos seleccionados.
+        renderizarArchivosDocumento();
+
+        if (btnConfirmarDocumento) {
+            btnConfirmarDocumento.disabled =
+                archivosDocumentoSeleccionados.some(archivo => {
+                    const estado = estadoCompresionDocumentos.get(archivo);
+
+                    return estado?.status === 'pendiente' ||
+                        estado?.status === 'comprimiendo';
+                });
+        }
+
+        // Iniciar el procesamiento sin bloquear nuevas selecciones.
+        procesarColaDocumentos();
+    }
+
+    async function procesarColaDocumentos() {
+        if (procesandoArchivosDocumento) return;
 
         procesandoArchivosDocumento = true;
 
-        if (btnConfirmarDocumento) {
-            btnConfirmarDocumento.disabled = true;
-        }
-
         try {
-            for (const archivoOriginal of archivos) {
+            while (colaProcesamientoDocumentos.length) {
+                const archivoOriginal = colaProcesamientoDocumentos.shift();
+
+                // El usuario pudo quitar el archivo antes de procesarlo.
+                if (!archivosDocumentoSeleccionados.includes(archivoOriginal)) {
+                    continue;
+                }
+                let ultimoProgreso = 0;
+
+                const reportarProgreso = porcentaje => {
+                    if (
+                        porcentaje === 100 ||
+                        porcentaje - ultimoProgreso >= 2
+                    ) {
+                        ultimoProgreso = porcentaje;
+
+                        actualizarEstadoDocumento(archivoOriginal, {
+                            status: 'comprimiendo',
+                            progreso: porcentaje,
+                            mensaje: `Comprimiendo archivo... ${porcentaje}%`
+                        });
+                    }
+                };
+
+                actualizarEstadoDocumento(archivoOriginal, {
+                    status: 'comprimiendo',
+                    mensaje: 'Comprimiendo archivo...'
+                });
+
                 const extension = obtenerExtension(archivoOriginal.name);
-
-                if (!extensionesPermitidas.includes(extension)) {
-                    mostrarAviso(
-                        `${archivoOriginal.name}: la extensión no está permitida.`
-                    );
-                    continue;
-                }
-
-                if (
-                    archivoOriginal.type &&
-                    !mimesPermitidos.includes(archivoOriginal.type)
-                ) {
-                    mostrarAviso(
-                        `${archivoOriginal.name}: el tipo de archivo no está permitido.`
-                    );
-                    continue;
-                }
-
-                const duplicado = archivosDocumentoSeleccionados.some(
-                    existente =>
-                        existente.name === archivoOriginal.name &&
-                        existente.size === archivoOriginal.size &&
-                        existente.lastModified === archivoOriginal.lastModified
-                );
-
-                if (duplicado) {
-                    continue;
-                }
 
                 let resultado = {
                     archivo: archivoOriginal,
@@ -581,65 +693,80 @@ function inicializarDocumentos(config = {}) {
                     tamanoOriginal: archivoOriginal.size
                 };
 
-                if (archivoOriginal.size > maximoBytes) {
-                    const esImagen = [
-                        'jpg',
-                        'jpeg',
-                        'png'
-                    ].includes(extension);
-
+                try {
+                    const esImagen = ['jpg', 'jpeg', 'png'].includes(extension);
                     if (esImagen) {
                         resultado = await comprimirImagenDocumento(
-                            archivoOriginal
+                            archivoOriginal,
+                            reportarProgreso
                         );
                     } else if (extension === 'pdf') {
+
                         resultado = await comprimirPDFDocumento(
-                            archivoOriginal
+                            archivoOriginal,
+                            reportarProgreso
                         );
                     }
+                } catch (error) {
+                    console.error(error);
                 }
 
-                const archivoFinal = resultado.archivo;
+                const archivoFinal = resultado.archivo || archivoOriginal;
 
-                estadoCompresionDocumentos.set(archivoFinal, {
+                actualizarEstadoDocumento(archivoOriginal, {
+                    status: resultado.errorPeso ? 'error' : 'listo',
+                    archivoFinal,
+                    comprimido: archivoFinal.size < archivoOriginal.size,
                     errorPeso: resultado.errorPeso,
-                    comprimido: resultado.comprimido,
-                    tamanoOriginal: resultado.tamanoOriginal
+                    tamanoOriginal: archivoOriginal.size,
+                    progreso: 0,
+                    mensaje: resultado.errorPeso
+                        ? 'No se pudo reducir a 5 MB o menos.'
+                        : ''
                 });
-
-                archivosDocumentoSeleccionados.push(archivoFinal);
-
-                if (resultado.errorPeso) {
-                    mostrarAviso(
-                        `${archivoOriginal.name}: sigue superando los 5 MB. ` +
-                        'Elimínalo de la selección para poder subir los demás.'
-                    );
-                } else if (resultado.comprimido) {
-                    if (typeof toastr !== 'undefined') {
-                        toastr.success(
-                            `${archivoOriginal.name}: reducido de ` +
-                            `${formatearTamanoDocumento(resultado.tamanoOriginal)} ` +
-                            `a ${formatearTamanoDocumento(archivoFinal.size)}.`
-                        );
-                    }
-                }
             }
-
-            renderizarArchivosDocumento();
-
         } finally {
             procesandoArchivosDocumento = false;
 
+            // Por seguridad, procesar cualquier archivo que haya entrado
+            // justo al terminar la cola anterior.
+            if (colaProcesamientoDocumentos.length) {
+                procesarColaDocumentos();
+            }
+
             if (btnConfirmarDocumento) {
-                btnConfirmarDocumento.disabled = false;
+                const hayPendientes = archivosDocumentoSeleccionados.some(
+                    archivo => {
+                        const estado = estadoCompresionDocumentos.get(archivo);
+                        return estado?.status === 'pendiente' ||
+                            estado?.status === 'comprimiendo';
+                    }
+                );
+
+                btnConfirmarDocumento.disabled = hayPendientes;
             }
         }
     }
 
+    function actualizarBotonConfirmarDocumento() {
+        if (!btnConfirmarDocumento) return;
+
+        const hayPendientes = archivosDocumentoSeleccionados.some(archivo => {
+            const estado = estadoCompresionDocumentos.get(archivo);
+
+            return estado?.status === 'pendiente' ||
+                estado?.status === 'comprimiendo';
+        });
+
+        btnConfirmarDocumento.disabled = hayPendientes;
+    }
+
+    // =====================================================
+    // RENDERIZAR ARCHIVOS SELECCIONADOS
+    // =====================================================
+
     function renderizarArchivosDocumento() {
-        if (!infoDocumentoArchivo) {
-            return;
-        }
+        if (!infoDocumentoArchivo) return;
 
         infoDocumentoArchivo.innerHTML = '';
 
@@ -664,31 +791,39 @@ function inicializarDocumentos(config = {}) {
 
         quitarTodos.addEventListener('click', () => {
             limpiarArchivosSeleccionados();
+            colaProcesamientoDocumentos = [];
+            actualizarBotonConfirmarDocumento();
         });
 
         encabezado.append(titulo, quitarTodos);
         infoDocumentoArchivo.appendChild(encabezado);
 
         archivosDocumentoSeleccionados.forEach((archivo, indice) => {
-            const fila = document.createElement('div');
-            fila.className =
-                'd-flex align-items-center gap-2 border rounded p-2 mb-2 erp-documento-fila';
-
             const estado = estadoCompresionDocumentos.get(archivo) || {
-                errorPeso: archivo.size > maximoBytes,
+                status: 'listo',
+                archivoFinal: archivo,
                 comprimido: false,
+                errorPeso: false,
                 tamanoOriginal: archivo.size
             };
 
-            const icono = document.createElement('i');
-            icono.className = estado.errorPeso
-                ? 'bi bi-exclamation-triangle-fill text-danger fs-4'
-                : 'bi bi-file-earmark text-primary fs-4';
+            const fila = document.createElement('div');
+            fila.className =
+                'border rounded p-2 mb-2 erp-documento-fila';
 
-            if (estado.errorPeso) {
-                icono.title = 'Archivo demasiado pesado. Elimínalo para continuar.';
-                icono.setAttribute('aria-label', 'Archivo que supera el límite de 5 MB');
-            }
+            const contenido = document.createElement('div');
+            contenido.className = 'd-flex align-items-start gap-2';
+
+            const icono = document.createElement('i');
+            icono.className =
+                estado.status === 'error' ||
+                estado.status === 'fallido'
+                    ? 'bi bi-exclamation-triangle-fill text-danger fs-4'
+                    : estado.status === 'subiendo' ||
+                        estado.status === 'comprimiendo' ||
+                        estado.status === 'pendiente'
+                        ? 'bi bi-arrow-repeat text-primary fs-4'
+                        : 'bi bi-file-earmark-check text-success fs-4';
 
             const detalles = document.createElement('div');
             detalles.className = 'flex-grow-1 overflow-hidden';
@@ -698,34 +833,109 @@ function inicializarDocumentos(config = {}) {
             nombre.textContent = archivo.name;
 
             const tamano = document.createElement('div');
-            tamano.className = estado.errorPeso
-                ? 'text-danger small'
-                : 'text-muted small';
+            tamano.className = 'text-muted small';
 
-            tamano.textContent = estado.errorPeso
-                ? `! ${formatearTamanoDocumento(archivo.size)} — supera el límite de 5 MB`
-                : estado.comprimido
-                    ? `${formatearTamanoDocumento(estado.tamanoOriginal)} → ${formatearTamanoDocumento(archivo.size)}`
-                    : formatearTamanoDocumento(archivo.size);
+            if (estado.comprimido) {
+                const reduccion = calcularReduccionDocumento(
+                    estado.tamanoOriginal,
+                    estado.archivoFinal.size
+                );
+
+                tamano.textContent =
+                    `${formatearTamanoDocumento(estado.tamanoOriginal)} → ` +
+                    `${formatearTamanoDocumento(estado.archivoFinal.size)} · ` +
+                    `${reduccion}% de reducción`;
+            } else {
+                tamano.textContent =
+                    formatearTamanoDocumento(archivo.size);
+            }
 
             detalles.append(nombre, tamano);
+            
+            if (
+                estado.status === 'pendiente' ||
+                estado.status === 'comprimiendo' ||
+                estado.status === 'subiendo'
+            ) {
+                const mensaje = document.createElement('div');
+
+                mensaje.className =
+                    estado.status === 'subiendo'
+                        ? 'small text-primary mt-1'
+                        : 'small text-primary mt-1';
+
+                mensaje.textContent = estado.status === 'subiendo'
+                    ? `Subiendo archivo... ${estado.progreso || 0}%`
+                    : estado.status === 'pendiente'
+                        ? 'Esperando procesamiento...'
+                        : `Comprimiendo archivo... ${estado.progreso || 0}%`;
+
+                const progreso = document.createElement('div');
+                progreso.className = 'progress mt-2';
+                progreso.style.height = '6px';
+
+                const barra = document.createElement('div');
+
+                barra.className = estado.status === 'subiendo'
+                    ? 'progress-bar'
+                    : 'progress-bar progress-bar-striped progress-bar-animated';
+
+                barra.style.width = (
+                        estado.status === 'subiendo' ||
+                        estado.status === 'comprimiendo'
+                    )
+                        ? `${estado.progreso || 0}%`
+                        : '100%';
+
+                barra.setAttribute('role', 'progressbar');
+                barra.setAttribute(
+                    'aria-valuenow',
+                    (
+                        estado.status === 'subiendo' ||
+                        estado.status === 'comprimiendo'
+                    )
+                        ? estado.progreso || 0
+                        : 100
+                );
+                barra.setAttribute('aria-valuemin', '0');
+                barra.setAttribute('aria-valuemax', '100');
+
+                progreso.appendChild(barra);
+                detalles.append(mensaje, progreso);
+            }
+
+            if (
+                estado.status === 'error' ||
+                estado.status === 'fallido'
+            ) {
+                const error = document.createElement('div');
+                error.className = 'text-danger small mt-1';
+                error.textContent = estado.mensaje ||
+                    'No se pudo procesar el archivo.';
+                detalles.appendChild(error);
+            }
 
             const quitar = document.createElement('button');
             quitar.type = 'button';
             quitar.className = 'btn btn-sm btn-outline-danger';
             quitar.title = 'Quitar archivo';
             quitar.setAttribute('aria-label', `Quitar ${archivo.name}`);
-
-            const iconoQuitar = document.createElement('i');
-            iconoQuitar.className = 'bi bi-x-lg';
-            quitar.appendChild(iconoQuitar);
+            quitar.innerHTML = '<i class="bi bi-x-lg"></i>';
 
             quitar.addEventListener('click', () => {
                 archivosDocumentoSeleccionados.splice(indice, 1);
+
+                colaProcesamientoDocumentos =
+                    colaProcesamientoDocumentos.filter(
+                        pendiente => pendiente !== archivo
+                    );
+
                 renderizarArchivosDocumento();
+                actualizarBotonConfirmarDocumento();
             });
 
-            fila.append(icono, detalles, quitar);
+            contenido.append(icono, detalles, quitar);
+            fila.appendChild(contenido);
             infoDocumentoArchivo.appendChild(fila);
         });
 
@@ -1244,6 +1454,86 @@ function inicializarDocumentos(config = {}) {
     // ENVIAR DOCUMENTOS
     // =====================================================
 
+    function subirDocumentoConProgreso(
+        archivo,
+        archivoReferencia,
+        tipo,
+        registroId
+    ) {
+        return new Promise((resolve, reject) => {
+            const formData = new FormData();
+
+            formData.append('modulo', modulo);
+            formData.append('registro_id', registroId);
+            formData.append('tipo', tipo);
+            formData.append('archivo', archivo);
+
+            const xhr = new XMLHttpRequest();
+
+            xhr.open(
+                'POST',
+                `${BASE_URL}${modulo}/documentos/subir`
+            );
+
+            xhr.upload.addEventListener('progress', event => {
+                if (!event.lengthComputable) return;
+
+                const porcentaje = Math.round(
+                    (event.loaded / event.total) * 100
+                );
+
+                
+
+                actualizarEstadoDocumento(archivoReferencia, {
+                    status: 'subiendo',
+                    progreso: porcentaje,
+                    mensaje: `Subiendo... ${porcentaje}%`
+                });
+            });
+
+            xhr.addEventListener('load', () => {
+                let json;
+
+                try {
+                    json = JSON.parse(xhr.responseText);
+                } catch (error) {
+                    reject(
+                        new Error('El servidor devolvió una respuesta inválida.')
+                    );
+                    return;
+                }
+
+                if (
+                    xhr.status < 200 ||
+                    xhr.status >= 300 ||
+                    !json.success
+                ) {
+                    reject(
+                        new Error(
+                            json.message ||
+                            'No fue posible subir el documento.'
+                        )
+                    );
+                    return;
+                }
+
+                resolve(json);
+            });
+
+            xhr.addEventListener('error', () => {
+                reject(new Error('Error de conexión al subir el documento.'));
+            });
+
+            xhr.addEventListener('abort', () => {
+                reject(new Error('La subida del documento fue cancelada.'));
+            });
+
+            xhr.send(formData);
+        });
+    }
+
+
+    
     btnConfirmarDocumento?.addEventListener('click', async () => {
         const clasificacionId = selectDocumentoTipo?.value || '';
         const archivos = [...archivosDocumentoSeleccionados];
@@ -1254,26 +1544,32 @@ function inicializarDocumentos(config = {}) {
             return;
         }
 
-        if (!archivos.length) {
+                if (!archivos.length) {
             toastr.warning('Selecciona al menos un archivo.');
             btnSeleccionarDocumentos?.focus();
             return;
         }
 
-        // =====================================================
-        // VALIDAR ARCHIVOS QUE SUPERAN LOS 5 MB
-        // =====================================================
+                if (!archivos.length) {
+            toastr.warning('Selecciona al menos un archivo.');
+            btnSeleccionarDocumentos?.focus();
+            return;
+        }
+
+        // Validar archivos que todavía superan los 5 MB.
         const archivosPesados = archivos.filter(archivo => {
             const estado = estadoCompresionDocumentos.get(archivo);
 
-            return estado
-                ? estado.errorPeso || archivo.size > maximoBytes
-                : archivo.size > maximoBytes;
+            return (
+                !estado ||
+                estado.errorPeso ||
+                estado.archivoFinal.size > maximoBytes
+            );
         });
 
         if (archivosPesados.length) {
             toastr.warning(
-                'No se pueden subir los archivos marcados con !. ' +
+                'No se pueden subir los archivos que superan los 5 MB. ' +
                 'Elimínalos de la selección para continuar.'
             );
             return;
@@ -1282,7 +1578,7 @@ function inicializarDocumentos(config = {}) {
         const registroId = obtenerRegistroId();
 
         if (!registroId) {
-            toastr.error('No se encontro el registro.');
+            toastr.error('No se encontró el registro.');
             return;
         }
 
@@ -1294,10 +1590,26 @@ function inicializarDocumentos(config = {}) {
 
         try {
             for (let i = 0; i < archivos.length; i++) {
-                const archivo = archivos[i];
+                const archivoOriginal = archivos[i];
+
+                // Puede haber sido retirado de la selección.
+                if (
+                    !archivosDocumentoSeleccionados.includes(
+                        archivoOriginal
+                    )
+                ) {
+                    continue;
+                }
+
+                const estado = estadoCompresionDocumentos.get(
+                    archivoOriginal
+                );
+
+                const archivoFinal = estado.archivoFinal;
 
                 btnConfirmarDocumento.innerHTML = `
-                    <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                    <span class="spinner-border spinner-border-sm me-1"
+                        role="status"></span>
                     Enviando ${i + 1} de ${archivos.length}...
                 `;
 
@@ -1322,25 +1634,49 @@ function inicializarDocumentos(config = {}) {
                             json.message || 'No fue posible subir el documento.'
                         );
                     }
+                
+
+                actualizarEstadoDocumento(archivoOriginal, {
+                    status: 'subiendo',
+                    progreso: 0,
+                    mensaje: 'Preparando subida...'
+                });
+
+                subiendoDocumentos = true;
+
+                try {
+                    await subirDocumentoConProgreso(
+                        archivoFinal,
+                        archivoOriginal,
+                        tipo,
+                        registroId
+                    );
 
                     archivosGuardados++;
 
-                    // Quitar de la lista solo el archivo guardado.
+                    // Retirar únicamente el archivo que se guardó.
                     archivosDocumentoSeleccionados =
                         archivosDocumentoSeleccionados.filter(
-                            seleccionado => seleccionado !== archivo
+                            seleccionado =>
+                                seleccionado !== archivoOriginal
                         );
 
                     renderizarArchivosDocumento();
 
                 } catch (error) {
                     console.error(
-                        `Error al subir ${archivo.name}:`,
+                        `Error al subir ${archivoOriginal.name}:`,
                         error
                     );
 
+                    actualizarEstadoDocumento(archivoOriginal, {
+                        status: 'fallido',
+                        mensaje: error.message,
+                        progreso: 0
+                    });
+
                     archivosFallidos.push({
-                        archivo,
+                        archivo: archivoOriginal,
                         mensaje: error.message
                     });
                 }
@@ -1369,6 +1705,8 @@ function inicializarDocumentos(config = {}) {
                     `${archivosFallidos.length} archivo(s) no se pudieron guardar.`
                 );
 
+                renderizarArchivosDocumento();
+
                 console.error(
                     'Archivos que no se guardaron:',
                     archivosFallidos
@@ -1383,10 +1721,12 @@ function inicializarDocumentos(config = {}) {
             );
 
         } finally {
+            subiendoDocumentos = false;
             btnConfirmarDocumento.disabled = false;
             btnConfirmarDocumento.innerHTML = textoOriginal;
         }
     });
+
 
     // =====================================================
     // FUNCIONES PUBLICAS
