@@ -45,11 +45,6 @@ if (isset($_SESSION['logueado'])) {
 
         $_SESSION['sesion_expirada'] = true;
 
-    } else {
-
-        // Actualizar la última actividad registrada
-        $_SESSION['ultima_actividad'] = time();
-
     }
 }
 

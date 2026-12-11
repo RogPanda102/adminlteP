@@ -15,6 +15,16 @@ $router->get('/logout', 'auth\AuthController@logout');
 $router->get('/registro', 'auth\AuthController@registro');
 $router->post('/registro', 'auth\AuthController@guardarRegistro');
 
+// $router->post(
+//     '/sesion/actividad',
+//     'auth\AuthController@registrarActividad'
+// );
+
+$router->get(
+    '/sesion/estado',
+    'auth\AuthController@estadoSesion'
+);
+
 /*
 |--------------------------------------------------------------------------
 | VERIFICACIÓN DE CORREO
