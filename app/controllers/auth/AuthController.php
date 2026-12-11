@@ -485,7 +485,7 @@ class AuthController extends BaseController
 
     }
 
-        // =========================
+    // =========================
     // Vista de verificación
     // =========================
     public function verificarCorreo()
@@ -787,6 +787,89 @@ class AuthController extends BaseController
             exit;
 
         }
+    }
+
+    // =========================
+    // REGISTRAR ACTIVIDAD
+    // =========================
+    // public function registrarActividad()
+    // {
+    //     header('Content-Type: application/json');
+
+    //     if (empty($_SESSION['logueado'])) {
+
+    //         http_response_code(401);
+
+    //         echo json_encode([
+    //             'success' => false,
+    //             'expirada' => true
+    //         ]);
+
+    //         exit;
+    //     }
+
+    //     $_SESSION['ultima_actividad'] = time();
+
+    //     echo json_encode([
+    //         'success' => true,
+    //         'ultima_actividad' => $_SESSION['ultima_actividad'],
+    //         'expira_en' => $_SESSION['ultima_actividad'] + 600,
+    //         'tiempo_restante' => 600
+    //     ]);
+
+    //     exit;
+    // }
+
+
+    // =========================
+    // CONSULTAR ESTADO DE SESIÓN
+    // =========================
+    public function estadoSesion()
+    {
+        header('Content-Type: application/json');
+
+        if (empty($_SESSION['logueado'])) {
+
+            http_response_code(401);
+
+            echo json_encode([
+                'success' => false,
+                'expirada' => true
+            ]);
+
+            exit;
+        }
+
+        $ultimaActividad = (int) (
+            $_SESSION['ultima_actividad'] ?? 0
+        );
+
+        $tiempoRestante = max(
+            0,
+            600 - (time() - $ultimaActividad)
+        );
+
+        if ($tiempoRestante <= 0) {
+
+            http_response_code(401);
+
+            echo json_encode([
+                'success' => false,
+                'expirada' => true
+            ]);
+
+            exit;
+        }
+
+        echo json_encode([
+            'success' => true,
+            'expirada' => false,
+            'ultima_actividad' => $ultimaActividad,
+            'expira_en' => $ultimaActividad + 600,
+            'tiempo_restante' => $tiempoRestante
+        ]);
+
+        exit;
     }
 
 }

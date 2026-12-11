@@ -113,6 +113,9 @@ $nombre_usuario = $nombre_usuario ?? '';
   <?php endif; ?>
   <!-- Notas rápidas -->
   <link rel="stylesheet" href="<?= BASE_URL ?>assets/css/especificos/notas-rapidas.css">
+
+  <link rel="stylesheet" href="<?= BASE_URL ?>assets/css/especificos/cronometro-sesion.css">
+
 </head>
 <!--end::Head-->
 <!--begin::Body-->
@@ -405,6 +408,10 @@ $nombre_usuario = $nombre_usuario ?? '';
   <?php require APP_PATH . '/views/partials/notas-rapidas.php'; ?>
   <!-- FIN NOTAS RÁPIDAS -->
 
+  <!-- CRONÓMETRO DE SESIÓN -->     
+  <?php require APP_PATH . '/views/partials/cronometro-sesion.php'; ?>
+  <!-- FIN CRONÓMETRO DE SESIÓN -->
+
   <!--begin::Script-->
 
   <script src="https://unpkg.com/pdf-lib/dist/pdf-lib.min.js"></script>
@@ -680,6 +687,9 @@ $nombre_usuario = $nombre_usuario ?? '';
   <script
     src="<?= BASE_URL ?>assets/js/especificos/notas-rapidas/notas-rapidas.js">
   </script>
+
+  <!-- CRONÓMETRO DE SESIÓN -->
+  <script src="<?= BASE_URL ?>assets/js/especificos/cronometro-sesion.js"></script>
 
 </body>
 <!--end::Body-->
