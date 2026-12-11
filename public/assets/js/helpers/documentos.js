@@ -243,12 +243,14 @@ function inicializarDocumentos(config = {}) {
                     // Conservar la versión de menor tamaño encontrada.
                     if (candidato.size < mejorArchivo.size) {
                         mejorArchivo = candidato;
-                        pasosCompletados++;
-
-                        onProgress(
-                            Math.round((pasosCompletados / totalPasos) * 100)
-                        );
                     }
+
+                    // Actualizar el avance de cada prueba realizada.
+                    pasosCompletados++;
+
+                    onProgress(
+                        Math.round((pasosCompletados / totalPasos) * 100)
+                    );
 
                     // Detenerse cuando ya cumple el límite.
                     if (candidato.size <= maximoBytes) {
@@ -1457,7 +1459,7 @@ function inicializarDocumentos(config = {}) {
     function subirDocumentoConProgreso(
         archivo,
         archivoReferencia,
-        tipo,
+        clasificacionId,
         registroId
     ) {
         return new Promise((resolve, reject) => {
@@ -1465,7 +1467,7 @@ function inicializarDocumentos(config = {}) {
 
             formData.append('modulo', modulo);
             formData.append('registro_id', registroId);
-            formData.append('tipo', tipo);
+            formData.append('clasificacion_id', clasificacionId);
             formData.append('archivo', archivo);
 
             const xhr = new XMLHttpRequest();
@@ -1481,8 +1483,6 @@ function inicializarDocumentos(config = {}) {
                 const porcentaje = Math.round(
                     (event.loaded / event.total) * 100
                 );
-
-                
 
                 actualizarEstadoDocumento(archivoReferencia, {
                     status: 'subiendo',
@@ -1535,6 +1535,7 @@ function inicializarDocumentos(config = {}) {
 
     
     btnConfirmarDocumento?.addEventListener('click', async () => {
+
         const clasificacionId = selectDocumentoTipo?.value || '';
         const archivos = [...archivosDocumentoSeleccionados];
 
@@ -1544,13 +1545,7 @@ function inicializarDocumentos(config = {}) {
             return;
         }
 
-                if (!archivos.length) {
-            toastr.warning('Selecciona al menos un archivo.');
-            btnSeleccionarDocumentos?.focus();
-            return;
-        }
-
-                if (!archivos.length) {
+        if (!archivos.length) {
             toastr.warning('Selecciona al menos un archivo.');
             btnSeleccionarDocumentos?.focus();
             return;
@@ -1587,9 +1582,11 @@ function inicializarDocumentos(config = {}) {
         let archivosGuardados = 0;
 
         btnConfirmarDocumento.disabled = true;
+        subiendoDocumentos = true;
 
         try {
             for (let i = 0; i < archivos.length; i++) {
+
                 const archivoOriginal = archivos[i];
 
                 // Puede haber sido retirado de la selección.
@@ -1613,42 +1610,17 @@ function inicializarDocumentos(config = {}) {
                     Enviando ${i + 1} de ${archivos.length}...
                 `;
 
-                const formData = new FormData();
-                formData.append('modulo', modulo);
-                formData.append('registro_id', registroId);
-                formData.append('clasificacion_id', clasificacionId);
-                formData.append('archivo', archivo);
-
-                try {
-                    const url = `${BASE_URL}${modulo}/documentos/subir`;
-
-                    const response = await fetch(url, {
-                        method: 'POST',
-                        body: formData
-                    });
-
-                    const json = await response.json();
-
-                    if (!response.ok || !json.success) {
-                        throw new Error(
-                            json.message || 'No fue posible subir el documento.'
-                        );
-                    }
-                
-
                 actualizarEstadoDocumento(archivoOriginal, {
                     status: 'subiendo',
                     progreso: 0,
                     mensaje: 'Preparando subida...'
                 });
 
-                subiendoDocumentos = true;
-
                 try {
                     await subirDocumentoConProgreso(
                         archivoFinal,
                         archivoOriginal,
-                        tipo,
+                        clasificacionId,
                         registroId
                     );
 
@@ -1687,6 +1659,7 @@ function inicializarDocumentos(config = {}) {
             }
 
             if (archivosFallidos.length === 0) {
+
                 toastr.success(
                     `Se guardaron ${archivosGuardados} archivo(s) correctamente.`
                 );
@@ -1700,6 +1673,7 @@ function inicializarDocumentos(config = {}) {
                 panelCargaDocumento?.classList.add('d-none');
 
             } else {
+
                 toastr.warning(
                     `Se guardaron ${archivosGuardados} de ${archivos.length}. ` +
                     `${archivosFallidos.length} archivo(s) no se pudieron guardar.`
