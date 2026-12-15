@@ -122,6 +122,17 @@ $totalRegistros = count($registros);
 
                         </nav>
 
+                        <!-- DESCARGAR EXPEDIENTE -->
+                        <button
+                            type="button"
+                            class="btn btn-success btn-sm d-none"
+                            id="btn-descargar-expediente">
+
+                            <i class="bi bi-file-earmark-zip me-1"></i>
+                            Descargar ZIP
+
+                        </button>
+
                         <!-- BOTÓN AGREGAR DOCUMENTOS -->
                         <button
                             type="button"

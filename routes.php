@@ -421,6 +421,12 @@ $router->get(
     'operaciones\DocumentosController@destinos'
 );
 
+$router->get(
+    '/documentos/descargar-expediente',
+    'operaciones\DocumentosController@descargarExpediente'
+);
+
+
 /*
 |------------------------------------------------------------------
 | BUSQUEDA GLOBAL
@@ -483,6 +489,7 @@ $router->post(
 | NOTAS RÁPIDAS FIN
 |--------------------------------------------------------------------------
 */
+
 
 /*
 |--------------------------------------------------------------------------

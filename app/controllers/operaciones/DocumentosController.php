@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../BaseController.php';
 require_once __DIR__ . '/../../models/Documentos.php';
 require_once __DIR__ . '/../../services/DocumentosService.php';
+require_once __DIR__ . '/../../helpers/descarga_documentos.php';
 
 class DocumentosController extends BaseController
 {
@@ -486,6 +487,73 @@ class DocumentosController extends BaseController
         readfile($rutaArchivo);
 
         exit;
+    }
+
+    // =========================
+    // DESCARGAR EXPEDIENTE ZIP
+    // =========================
+    public function descargarExpediente()
+    {
+        // =========================
+        // AUTORIZACIÓN
+        // =========================
+        if (!$this->permitido) {
+            http_response_code(403);
+            exit('No autorizado');
+        }
+
+        // =========================
+        // OBTENER FOLIO Y REQ
+        // =========================
+        $folio = trim($_GET['folio'] ?? '');
+        $req = trim($_GET['req'] ?? '');
+
+        if ($folio === '' || $req === '') {
+            http_response_code(400);
+            exit('FOLIO o REQ inválido.');
+        }
+
+        // =========================
+        // OBTENER REGISTROS
+        // =========================
+        $modelo = new Documentos();
+
+        $resultados = $modelo->obtenerIdsPorFolioReq(
+            $folio,
+            $req
+        );
+
+        if (empty($resultados)) {
+            http_response_code(404);
+            exit('No se encontraron registros para este expediente.');
+        }
+
+        // =========================
+        // ORGANIZAR IDs POR MÓDULO
+        // =========================
+        $registros = [
+            'cotizaciones' => [],
+            'adjudicados'  => [],
+            'servicios'    => []
+        ];
+
+        foreach ($resultados as $registro) {
+
+            $modulo = $registro['modulo'];
+            $registroId = (int) $registro['registro_id'];
+
+            if (
+                isset($registros[$modulo]) &&
+                $registroId > 0
+            ) {
+                $registros[$modulo][] = $registroId;
+            }
+        }
+
+        // =========================
+        // DESCARGAR ZIP
+        // =========================
+        descargarDocumentosExpediente($registros);
     }
 
 

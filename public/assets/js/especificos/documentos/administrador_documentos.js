@@ -53,6 +53,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const navTodos = document.getElementById('nav-todos-registros');
     const btnGrid = document.getElementById('view-grid');
     const btnList = document.getElementById('view-list');
+    const btnDescargar = document.getElementById('btn-descargar-expediente');
 
     if (!gridView || !listView) {
         console.error('No se encontraron los contenedores del gestor de documentos.');
@@ -108,6 +109,19 @@ document.addEventListener('DOMContentLoaded', () => {
         if (sinResultados) {
             sinResultados.classList.toggle('d-none', cantidad > 0);
         }
+    }
+
+    // =====================================================
+    // BOTÓN DESCARGAR EXPEDIENTE
+    // =====================================================
+
+    function actualizarBotonDescarga() {
+        if (!btnDescargar) return;
+
+        btnDescargar.classList.toggle(
+            'd-none',
+            nivelActual === 'registros'
+        );
     }
 
     function obtenerIconoClasificacion(slug) {
@@ -488,6 +502,7 @@ document.addEventListener('DOMContentLoaded', () => {
         reqActual = req;
         nivelActual = 'clasificaciones';
         clasificacionActual = null;
+        actualizarBotonDescarga();
         actualizarBotonCarga();
 
         gridView.innerHTML = `
@@ -629,6 +644,25 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // =====================================================
+    // DESCARGAR EXPEDIENTE ZIP
+    // =====================================================
+
+    btnDescargar?.addEventListener('click', () => {
+        if (!folioActual || !reqActual) {
+            return;
+        }
+
+        const parametros = new URLSearchParams({
+            folio: folioActual,
+            req: reqActual
+        });
+
+        const url = `${BASE_URL}/documentos/descargar-expediente?${parametros.toString()}`;
+
+        window.location.href = url;
+    });
+
+    // =====================================================
     // REGRESAR AL INICIO
     // =====================================================
 
@@ -638,6 +672,7 @@ document.addEventListener('DOMContentLoaded', () => {
         reqActual = '';
         documentosActuales = [];
         clasificacionActual = null;
+        actualizarBotonDescarga();
         destinosActuales = [];
         actualizarBotonCarga();
 

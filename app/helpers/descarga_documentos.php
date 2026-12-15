@@ -185,11 +185,8 @@ function descargarDocumentosExpediente(array $registros): void
             $documento['nombre_original'] ?: $nombreArchivo
         );
 
-        // Organizar por módulo, registro y tipo
-        $rutaInterna = $modulo
-            . '/' . $registroId
-            . '/' . $tipo
-            . '/' . $nombreOriginal;
+        // Guardar únicamente el documento en la raíz del ZIP
+        $rutaInterna = $nombreOriginal;
 
         // Evitar nombres duplicados dentro del ZIP
         if ($zip->locateName($rutaInterna) !== false) {
@@ -206,10 +203,7 @@ function descargarDocumentosExpediente(array $registros): void
             $nombreOriginal = $nombreBase
                 . '_' . $documento['nombre_archivo'];
 
-            $rutaInterna = $modulo
-                . '/' . $registroId
-                . '/' . $tipo
-                . '/' . $nombreOriginal;
+            $rutaInterna = $nombreOriginal;
         }
 
         $resultadoAdd = $zip->addFile($rutaReal, $rutaInterna);
