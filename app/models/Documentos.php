@@ -253,6 +253,59 @@ class Documentos
         return (int) $this->db->lastInsertId();
     }
 
+    // =========================
+    // OBTENER IDs DE REGISTROS
+    // POR FOLIO Y REQ
+    // =========================
+    public function obtenerIdsPorFolioReq($folio, $req)
+    {
+        $sql = "
+            SELECT
+                registros.modulo,
+                registros.registro_id
+            FROM (
+                SELECT
+                    'cotizaciones' AS modulo,
+                    c.id AS registro_id,
+                    TRIM(COALESCE(c.folio, '')) AS folio,
+                    TRIM(COALESCE(c.req, '')) AS req
+                FROM cotizaciones c
+                WHERE COALESCE(c.eliminado, 0) = 0
+
+                UNION ALL
+
+                SELECT
+                    'servicios' AS modulo,
+                    s.id AS registro_id,
+                    TRIM(COALESCE(s.folio, '')) AS folio,
+                    TRIM(COALESCE(s.req, '')) AS req
+                FROM servicios s
+
+                UNION ALL
+
+                SELECT
+                    'adjudicados' AS modulo,
+                    a.id AS registro_id,
+                    TRIM(COALESCE(a.folio, '')) AS folio,
+                    TRIM(COALESCE(a.req, '')) AS req
+                FROM adjudicados a
+                WHERE COALESCE(a.eliminado, 0) = 0
+            ) AS registros
+
+            WHERE registros.folio = ?
+            AND registros.req = ?
+        ";
+
+        $stmt = $this->db->prepare($sql);
+
+        $stmt->execute([
+            trim((string) $folio),
+            trim((string) $req)
+        ]);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
 
     // =========================
     // OBTENER CARPETAS DEL GESTOR
