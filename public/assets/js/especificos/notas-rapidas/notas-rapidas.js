@@ -50,7 +50,7 @@ document.addEventListener('DOMContentLoaded', () => {
     /* =====================================================
        DATOS Y CONFIGURACIÓN
     ===================================================== */
-
+    const BASE_URL = window.APP.baseUrl;
     let notas = [];
     let notaActual = null;
 
