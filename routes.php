@@ -416,6 +416,11 @@ $router->get(
     'operaciones\DocumentosController@index'
 );
 
+$router->get(
+    '/documentos/descargar-expediente',
+    'operaciones\DocumentosController@descargarExpediente'
+);
+
 
 /*
 |------------------------------------------------------------------
@@ -479,6 +484,7 @@ $router->post(
 | NOTAS RÁPIDAS FIN
 |--------------------------------------------------------------------------
 */
+
 
 /*
 |--------------------------------------------------------------------------

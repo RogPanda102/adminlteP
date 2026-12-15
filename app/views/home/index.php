@@ -1,305 +1,372 @@
+
 <?php
-    $total_cotizaciones = $total_cotizaciones ?? '';
-    $total_enviadas     = $total_enviadas ?? '';
-    $total_respaldo     = $total_respaldo ?? '';
-    $total_reenviar     = $total_reenviar ?? '';
-    $anio_actual        = $anio_actual ?? date('Y');
-    $anios              = $anios ?? [];
-    $modulo_actual = $modulo_actual ?? 'cotizaciones';
+
+$anioActual = date('Y');
+
+$modulos = [
+
+    [
+        'nombre' => 'Cotizaciones',
+        'descripcion' => 'Administración y seguimiento de cotizaciones.',
+        'icono' => 'bi-file-earmark-text',
+        'clase' => 'cotizaciones',
+        'ruta' => BASE_URL . 'cotizaciones/' . $anioActual
+    ],
+
+    [
+        'nombre' => 'Adjudicados',
+        'descripcion' => 'Consulta y administración de contratos adjudicados.',
+        'icono' => 'bi-trophy',
+        'clase' => 'adjudicados',
+        'ruta' => BASE_URL . 'adjudicados/' . $anioActual
+    ],
+
+    [
+        'nombre' => 'Servicios',
+        'descripcion' => 'Control y seguimiento de servicios.',
+        'icono' => 'bi-briefcase',
+        'clase' => 'servicios',
+        'ruta' => BASE_URL . 'servicios/' . $anioActual
+    ],
+
+    [
+        'nombre' => 'Documentos',
+        'descripcion' => 'Gestión y consulta de documentos.',
+        'icono' => 'bi-folder2-open',
+        'clase' => 'documentos',
+        'ruta' => BASE_URL . 'documentos'
+    ]
+
+];
+
 ?>
 
-<!-- =========================
-     ENCABEZADO
-========================== -->
-<div class="row mb-3">
+<style>
 
-    <div class="col-12">
+    /* ================================
+       CONTENEDOR PRINCIPAL
+    ================================= */
 
-        <div class="d-flex justify-content-between align-items-center">
+    .dashboard-inicio {
 
-            <div>
+        position: relative;
+        min-height: calc(100vh - 180px);
 
-                <h4 class="fw-bold mb-1">
-                    Resumen de Cotizaciones
-                </h4>
+        display: flex;
+        align-items: center;
+        justify-content: center;
 
-                <p id="descripcion-anio" class="text-muted mb-0">
-                    Estadísticas generales del año <?= $anio_actual ?>.
-                </p>
+        padding: 35px 15px;
 
-            </div>
+        overflow: hidden;
 
-            
-            <div class="d-flex gap-2">
+    }
 
-                <!-- SELECTOR DE MÓDULO -->
-                <div class="dropdown">
+    /* ================================
+       LOGO DE FONDO
+    ================================= */
 
-                    <button
-                        id="btn-modulo"
-                        class="btn btn-outline-primary btn-sm dropdown-toggle fw-bold"
-                        type="button"
-                        data-bs-toggle="dropdown">
+    .dashboard-inicio::before {
 
-                        Cotizaciones
+        content: '';
 
-                    </button>
+        position: absolute;
 
-                    <ul class="dropdown-menu">
+        width: min(620px, 75vw);
+        height: min(620px, 75vw);
 
-                        <li>
-                            <a
-                                class="dropdown-item modulo-selector"
-                                data-modulo="cotizaciones">
-                                Cotizaciones
-                            </a>
-                        </li>
+        top: 50%;
+        left: 50%;
 
-                        <li>
-                            <a
-                                class="dropdown-item modulo-selector"
-                                data-modulo="adjudicados">
-                                Adjudicados
-                            </a>
-                        </li>
+        transform: translate(-50%, -50%);
 
-                        <li>
-                            <a
-                                class="dropdown-item modulo-selector"
-                                data-modulo="servicios">
-                                Servicios
-                            </a>
-                        </li>
+        background-image: url('<?= BASE_URL ?>assets/img/logosvg/logo.svg');
 
-                    </ul>
+        background-repeat: no-repeat;
+        background-position: center;
+        background-size: contain;
+
+        opacity: 0.045;
+
+        pointer-events: none;
+
+        z-index: 0;
+
+    }
+
+    /* ================================
+       CUADRÍCULA
+    ================================= */
+
+    .dashboard-modulos {
+
+        position: relative;
+        z-index: 1;
+
+        width: 100%;
+        max-width: 1100px;
+
+        display: grid;
+
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+
+        gap: 25px;
+
+    }
+
+    /* ================================
+       TARJETAS
+    ================================= */
+
+    .dashboard-modulo {
+
+        position: relative;
+
+        min-height: 240px;
+
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+
+        padding: 30px;
+
+        text-align: center;
+        text-decoration: none;
+
+        border-radius: 22px;
+
+        background: rgba(255, 255, 255, 0.78);
+
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+
+        border: 1px solid rgba(220, 225, 235, 0.85);
+
+        box-shadow:
+            0 8px 30px rgba(30, 45, 70, 0.07);
+
+        transition:
+            transform 0.25s ease,
+            box-shadow 0.25s ease,
+            border-color 0.25s ease;
+
+    }
+
+    .dashboard-modulo:hover {
+
+        transform: translateY(-7px);
+
+        box-shadow:
+            0 16px 40px rgba(30, 45, 70, 0.13);
+
+        border-color: rgba(150, 165, 190, 0.6);
+
+    }
+
+    /* ================================
+       ICONOS
+    ================================= */
+
+    .dashboard-modulo-icono {
+
+        width: 85px;
+        height: 85px;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        border-radius: 23px;
+
+        margin-bottom: 20px;
+
+        font-size: 42px;
+
+    }
+
+    .dashboard-modulo h3 {
+
+        font-size: 25px;
+        font-weight: 750;
+
+        margin-bottom: 9px;
+
+        color: #263247;
+
+    }
+
+    .dashboard-modulo p {
+
+        font-size: 14px;
+
+        color: #718096;
+
+        margin-bottom: 0;
+
+        max-width: 300px;
+
+    }
+
+    .dashboard-modulo-indicador {
+
+        position: absolute;
+
+        right: 23px;
+        bottom: 23px;
+
+        font-size: 19px;
+
+        color: #94a3b8;
+
+        transition: transform 0.25s ease;
+
+    }
+
+    .dashboard-modulo:hover .dashboard-modulo-indicador {
+
+        transform: translateX(5px);
+
+    }
+
+    /* ================================
+       COLORES POR MÓDULO
+    ================================= */
+
+    .dashboard-modulo.cotizaciones
+    .dashboard-modulo-icono {
+
+        background: #e8f0ff;
+        color: #3975df;
+
+    }
+
+    .dashboard-modulo.adjudicados
+    .dashboard-modulo-icono {
+
+        background: #e6f7ed;
+        color: #239b59;
+
+    }
+
+    .dashboard-modulo.servicios
+    .dashboard-modulo-icono {
+
+        background: #fff2df;
+        color: #dc922b;
+
+    }
+
+    .dashboard-modulo.documentos
+    .dashboard-modulo-icono {
+
+        background: #f1eaff;
+        color: #8955d5;
+
+    }
+
+    /* ================================
+       RESPONSIVE
+    ================================= */
+
+    @media (max-width: 768px) {
+
+        .dashboard-modulos {
+
+            gap: 15px;
+
+        }
+
+        .dashboard-modulo {
+
+            min-height: 205px;
+            padding: 20px 12px;
+
+        }
+
+        .dashboard-modulo-icono {
+
+            width: 68px;
+            height: 68px;
+
+            font-size: 34px;
+
+        }
+
+        .dashboard-modulo h3 {
+
+            font-size: 20px;
+
+        }
+
+        .dashboard-modulo p {
+
+            font-size: 12px;
+
+        }
+
+    }
+
+    @media (max-width: 480px) {
+
+        .dashboard-inicio {
+
+            padding: 20px 5px;
+
+        }
+
+        .dashboard-modulos {
+
+            grid-template-columns: 1fr;
+
+        }
+
+        .dashboard-modulo {
+
+            min-height: 175px;
+
+        }
+
+    }
+
+</style>
+
+
+<!-- ================================
+     DASHBOARD PRINCIPAL
+================================= -->
+
+<div class="dashboard-inicio">
+
+    <div class="dashboard-modulos">
+
+        <?php foreach ($modulos as $modulo): ?>
+
+            <a
+                href="<?= htmlspecialchars($modulo['ruta'], ENT_QUOTES, 'UTF-8') ?>"
+                class="dashboard-modulo <?= $modulo['clase'] ?>"
+            >
+
+                <div class="dashboard-modulo-icono">
+
+                    <i class="bi <?= $modulo['icono'] ?>"></i>
 
                 </div>
 
-                <!-- SELECTOR DE AÑO -->
-                <div class="dropdown">
+                <h3>
+                    <?= htmlspecialchars($modulo['nombre'], ENT_QUOTES, 'UTF-8') ?>
+                </h3>
 
-                    <button
-                        id="btn-anio"
-                        class="btn btn-outline-secondary btn-sm dropdown-toggle fw-bold"
-                        type="button"
-                        data-bs-toggle="dropdown">
+                <p>
+                    <?= htmlspecialchars($modulo['descripcion'], ENT_QUOTES, 'UTF-8') ?>
+                </p>
 
-                        <?= $anio_actual ?>
+                <i class="bi bi-arrow-right dashboard-modulo-indicador"></i>
 
-                    </button>
+            </a>
 
-                    <ul class="dropdown-menu">
-
-                        <?php foreach ($anios as $item): ?>
-
-                            <li>
-
-                                <a
-                                    class="dropdown-item anio-selector"
-                                    data-anio="<?= $item['anio'] ?>">
-
-                                    <?= $item['anio'] ?>
-
-                                </a>
-
-                            </li>
-
-                        <?php endforeach; ?>
-
-                    </ul>
-
-                </div>
-
-            </div>
-
-        </div>
+        <?php endforeach; ?>
 
     </div>
 
 </div>
-
-<!-- =========================
-     CARDS
-========================== -->
-<div class="row mb-4">
-
-    <div class="col-md-6 col-xl-3">
-
-        <div class="small-box text-bg-primary">
-
-            <div class="inner">
-
-                <h3 id="total_cotizaciones">
-                    <?= $total_cotizaciones ?>
-                </h3>
-
-                <p id="titulo_card_1">
-                    Total de cotizaciones
-                </p>
-
-            </div>
-
-            <div class="icon">
-
-                <svg
-                    id="icono_card_1"
-                    class="small-box-icon"
-                    fill="currentColor"
-                    viewBox="0 0 24 24">
-
-                    <path
-                        fill-rule="evenodd"
-                        clip-rule="evenodd"
-                        d="M2.25 13.5a8.25 8.25 0 018.25-8.25.75.75 0 01.75.75v6.75H18a.75.75 0 01.75.75 8.25 8.25 0 01-16.5 0z"/>
-
-                    <path
-                        fill-rule="evenodd"
-                        clip-rule="evenodd"
-                        d="M12.75 3a.75.75 0 01.75-.75 8.25 8.25 0 018.25 8.25.75.75 0 01-.75.75h-7.5a.75.75 0 01-.75-.75V3z"/>
-
-                </svg>
-
-            </div>
-
-        </div>
-
-    </div>
-
-
-    <div class="col-md-6 col-xl-3">
-
-        <div class="small-box text-bg-success">
-
-            <div class="inner">
-
-                <h3 id="total_enviadas">
-                    <?= $total_enviadas ?>
-                </h3>
-
-                <p id="titulo_card_2">
-                    Cotizaciones enviadas
-                </p>
-
-            </div>
-
-            <div class="icon">
-
-                <svg
-                    id="icono_card_2"
-                    class="small-box-icon"
-                    fill="currentColor"
-                    viewBox="0 0 24 24">
-
-                    <path
-                        fill-rule="evenodd"
-                        clip-rule="evenodd"
-                        d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12zm13.36-2.814a.75.75 0 10-1.22-.872l-3.236 4.53-1.545-1.545a.75.75 0 00-1.06 1.06l2.167 2.167a.75.75 0 001.14-.094l3.754-5.246z"/>
-
-                </svg>
-
-            </div>
-
-        </div>
-
-    </div>
-
-
-    <div class="col-md-6 col-xl-3">
-
-        <div class="small-box text-bg-warning">
-
-            <div class="inner">
-
-                <h3 id="total_respaldo">
-                    <?= $total_respaldo ?>
-                </h3>
-
-                <p id="titulo_card_3">
-                    Cotizaciones respaldo
-                </p>
-
-            </div>
-
-            <div class="icon">
-
-                <svg
-                    id="icono_card_3"
-                    class="small-box-icon"
-                    fill="currentColor"
-                    viewBox="0 0 24 24">
-
-                    <path
-                        d="M7.5 3.75A2.25 2.25 0 005.25 6v12A2.25 2.25 0 007.5 20.25h9A2.25 2.25 0 0018.75 18V8.56a2.25 2.25 0 00-.659-1.591l-2.56-2.56A2.25 2.25 0 0013.94 3.75H7.5z"/>
-
-                </svg>
-
-            </div>
-
-        </div>
-
-    </div>
-
-
-    <div class="col-md-6 col-xl-3">
-
-        <div class="small-box text-bg-danger">
-
-            <div class="inner">
-
-                <h3 id="total_reenviar">
-                    <?= $total_reenviar ?>
-                </h3>
-
-                <p id="titulo_card_4">
-                    Pendientes
-                </p>
-
-            </div>
-
-            <div class="icon">
-
-                <svg
-                    id="icono_card_4"
-                    class="small-box-icon"
-                    fill="currentColor"
-                    viewBox="0 0 24 24">
-
-                    <path
-                        fill-rule="evenodd"
-                        clip-rule="evenodd"
-                        d="M12 3.75a8.25 8.25 0 017.846 5.682.75.75 0 01-1.423.47A6.75 6.75 0 105.25 12a6.75 6.75 0 0011.53 4.773H15a.75.75 0 010-1.5h3.75A.75.75 0 0119.5 16v3.75a.75.75 0 01-1.5 0v-1.406A8.25 8.25 0 1112 3.75z"/>
-
-                </svg>
-
-            </div>
-
-        </div>
-
-    </div>
-
-</div>
-
-<!-- =========================
-     ESTADÍSTICAS
-========================== -->
-<div class="row">
-
-    <div class="col-lg-12 mb-4">
-
-        <?php require __DIR__ . '/estadisticas/ranking_analistas.php'; ?>
-
-    </div>
-
-    <div class="col-lg-6 mb-4">
-
-        <!-- Próximo módulo -->
-
-    </div>
-
-</div>
-
-<script>
-    const BASE_URL = '<?= BASE_URL ?>';
-</script>
-
-<script src="<?= BASE_URL ?>assets/js/especificos/home/dashboard.js"></script>
