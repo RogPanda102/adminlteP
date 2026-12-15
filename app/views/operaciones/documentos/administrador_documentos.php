@@ -122,6 +122,18 @@ $totalRegistros = count($registros);
 
                         </nav>
 
+                        <!-- BOTÓN AGREGAR DOCUMENTOS -->
+                        <button
+                            type="button"
+                            class="btn btn-sm btn-primary"
+                            id="btn-abrir-carga-documentos"
+                            disabled>
+
+                            <i class="bi bi-cloud-arrow-up me-1"></i>
+                            Agregar documentos
+
+                        </button>
+
                         <!-- BUSCADOR -->
                         <div class="input-group input-group-sm" style="width: 17rem">
 
@@ -423,6 +435,185 @@ $totalRegistros = count($registros);
 
         </div>
     </div>
+</div>
+
+<!-- =========================================
+     MODAL PARA AGREGAR DOCUMENTOS
+========================================== -->
+<div
+    class="modal fade"
+    id="modal-carga-documentos"
+    tabindex="-1"
+    aria-labelledby="titulo-modal-carga-documentos"
+    aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+
+        <div class="modal-content">
+
+            <!-- ENCABEZADO -->
+            <div class="modal-header">
+
+                <div>
+                    <h5
+                        class="modal-title"
+                        id="titulo-modal-carga-documentos">
+
+                        <i class="bi bi-cloud-arrow-up me-2"></i>
+                        Agregar documentos
+
+                    </h5>
+
+                    <p class="text-muted small mb-0">
+                        Selecciona el registro al que pertenecerán los documentos.
+                    </p>
+                </div>
+
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                    aria-label="Cerrar">
+                </button>
+
+            </div>
+
+            <!-- CONTENIDO -->
+            <div class="modal-body">
+
+                <div id="panel-carga-documento" class="d-none">
+
+                    <!-- DESTINO -->
+                    <div class="mb-3">
+
+                        <label
+                            for="destino-documento"
+                            class="form-label fw-semibold">
+
+                            Destino de los documentos
+
+                        </label>
+
+                        <select
+                            class="form-select"
+                            id="destino-documento">
+
+                            <option value="">
+                                Selecciona un destino...
+                            </option>
+
+                        </select>
+
+                        <div class="form-text">
+                            Solo se mostrarán registros de Cotizaciones y Adjudicados
+                            asociados al FOLIO y REQ actuales.
+                        </div>
+
+                    </div>
+
+                    <!-- CLASIFICACIÓN -->
+                    <div class="mb-3">
+
+                        <label class="form-label fw-semibold">
+                            Clasificación
+                        </label>
+
+                        <div
+                            class="form-control bg-body-secondary"
+                            id="clasificacion-documento-actual">
+
+                            Sin clasificación seleccionada
+
+                        </div>
+
+                        <div class="form-text">
+                            La clasificación corresponde a la carpeta que tienes abierta.
+                        </div>
+
+                    </div>
+
+                    <hr>
+
+                    <!-- ZONA DE ARRASTRE -->
+                    <div
+                        id="zona-arrastre-documentos"
+                        class="border border-2 border-dashed rounded text-center p-4 mb-3"
+                        role="button"
+                        tabindex="0">
+
+                        <i class="bi bi-cloud-arrow-up display-4 text-primary"></i>
+
+                        <p class="fw-semibold mt-2 mb-1">
+                            Arrastra tus archivos aquí
+                        </p>
+
+                        <p class="text-muted small mb-3">
+                            O selecciona los archivos desde tu equipo.
+                        </p>
+
+                        <button
+                            type="button"
+                            class="btn btn-outline-primary btn-sm"
+                            id="btn-seleccionar-documentos">
+
+                            <i class="bi bi-folder2-open me-1"></i>
+                            Seleccionar archivos
+
+                        </button>
+
+                        <input
+                            type="file"
+                            id="documento-archivo"
+                            class="d-none"
+                            multiple
+                            accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx">
+
+                        <p class="text-muted small mt-3 mb-0">
+                            PDF, JPG, JPEG, PNG, DOC, DOCX, XLS y XLSX.
+                            Máximo 5 MB por archivo después de la compresión.
+                        </p>
+
+                    </div>
+
+                    <!-- ARCHIVOS SELECCIONADOS -->
+                    <div
+                        id="info-documento-archivo"
+                        class="d-none">
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- PIE -->
+            <div class="modal-footer">
+
+                <button
+                    type="button"
+                    class="btn btn-outline-secondary"
+                    id="btn-cancelar-documento">
+
+                    Cancelar
+
+                </button>
+
+                <button
+                    type="button"
+                    class="btn btn-primary"
+                    id="btn-confirmar-documento"
+                    disabled>
+
+                    <i class="bi bi-cloud-upload me-1"></i>
+                    Subir documentos
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
 </div>
 
 <script>

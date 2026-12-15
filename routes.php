@@ -416,6 +416,10 @@ $router->get(
     'operaciones\DocumentosController@index'
 );
 
+$router->get(
+    '/documentos/destinos',
+    'operaciones\DocumentosController@destinos'
+);
 
 /*
 |------------------------------------------------------------------

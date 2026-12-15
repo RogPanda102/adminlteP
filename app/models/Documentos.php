@@ -167,6 +167,48 @@ class Documentos
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    // =========================
+    // OBTENER DESTINOS POR FOLIO Y REQ
+    // Busca registros de Cotizaciones y Adjudicados,
+    // incluso si todavía no tienen documentos.
+    // =========================
+    public function obtenerDestinosPorFolioReq($folio, $req)
+    {
+        $sql = "
+            SELECT
+                'cotizaciones' AS modulo,
+                c.id AS registro_id,
+                CONCAT('Cotización #', c.id) AS destino
+            FROM cotizaciones c
+            WHERE TRIM(COALESCE(c.folio, '')) = ?
+            AND TRIM(COALESCE(c.req, '')) = ?
+            AND COALESCE(c.eliminado, 0) = 0
+
+            UNION ALL
+
+            SELECT
+                'adjudicados' AS modulo,
+                a.id AS registro_id,
+                CONCAT('Adjudicado #', a.id) AS destino
+            FROM adjudicados a
+            WHERE TRIM(COALESCE(a.folio, '')) = ?
+            AND TRIM(COALESCE(a.req, '')) = ?
+            AND COALESCE(a.eliminado, 0) = 0
+
+            ORDER BY modulo, registro_id
+        ";
+
+        $stmt = $this->db->prepare($sql);
+
+        $stmt->execute([
+            trim((string) $folio),
+            trim((string) $req),
+            trim((string) $folio),
+            trim((string) $req)
+        ]);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
 
     // =========================
     // OBTENER DOCUMENTO POR ID

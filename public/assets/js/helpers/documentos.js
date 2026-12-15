@@ -8,10 +8,27 @@ function inicializarDocumentos(config = {}) {
     // CONFIGURACION
     // =====================================================
 
+    // URL base de la aplicación.
+    const BASE_URL = (
+        config.baseUrl ||
+        window.APP?.baseUrl ||
+        ''
+    ).replace(/\/+$/, '') + '/';
     const modulo = config.modulo || '';
     const obtenerRegistroId = config.obtenerRegistroId || (() => null);
     const obtenerRegistrosRelacionados =
         config.obtenerRegistrosRelacionados || (() => []);
+
+    // Nuevas opciones para destinos dinámicos.
+    const obtenerDestino = config.obtenerDestino || null;
+    const obtenerClasificacionId = config.obtenerClasificacionId || null;
+    const alSubirDocumentos = config.alSubirDocumentos || null;
+
+    const modulosPermitidos = config.modulosPermitidos || [
+        'cotizaciones',
+        'adjudicados',
+        'servicios'
+    ];
 
     const btnDocumentosId = config.btnDocumentosId || 'btn-documentos';
     const btnVolverId = config.btnVolverId || '';
@@ -1460,12 +1477,13 @@ function inicializarDocumentos(config = {}) {
         archivo,
         archivoReferencia,
         clasificacionId,
+        moduloDestino,
         registroId
     ) {
         return new Promise((resolve, reject) => {
             const formData = new FormData();
 
-            formData.append('modulo', modulo);
+            formData.append('modulo', moduloDestino);
             formData.append('registro_id', registroId);
             formData.append('clasificacion_id', clasificacionId);
             formData.append('archivo', archivo);
@@ -1474,7 +1492,7 @@ function inicializarDocumentos(config = {}) {
 
             xhr.open(
                 'POST',
-                `${BASE_URL}${modulo}/documentos/subir`
+                `${BASE_URL}${moduloDestino}/documentos/subir`
             );
 
             xhr.upload.addEventListener('progress', event => {
@@ -1536,7 +1554,9 @@ function inicializarDocumentos(config = {}) {
     
     btnConfirmarDocumento?.addEventListener('click', async () => {
 
-        const clasificacionId = selectDocumentoTipo?.value || '';
+        const clasificacionId = obtenerClasificacionId
+            ? obtenerClasificacionId()
+            : selectDocumentoTipo?.value || '';
         const archivos = [...archivosDocumentoSeleccionados];
 
         if (!clasificacionId) {
@@ -1570,10 +1590,22 @@ function inicializarDocumentos(config = {}) {
             return;
         }
 
-        const registroId = obtenerRegistroId();
+        const destino = obtenerDestino
+            ? obtenerDestino()
+            : {
+                modulo,
+                registro_id: obtenerRegistroId()
+            };
 
-        if (!registroId) {
-            toastr.error('No se encontró el registro.');
+        const moduloDestino = destino?.modulo || '';
+        const registroId = destino?.registro_id || null;
+
+        if (
+            !modulosPermitidos.includes(moduloDestino) ||
+            !registroId ||
+            Number(registroId) <= 0
+        ) {
+            toastr.error('Selecciona un destino válido para los documentos.');
             return;
         }
 
@@ -1621,6 +1653,7 @@ function inicializarDocumentos(config = {}) {
                         archivoFinal,
                         archivoOriginal,
                         clasificacionId,
+                        moduloDestino,
                         registroId
                     );
 
@@ -1655,7 +1688,11 @@ function inicializarDocumentos(config = {}) {
             }
 
             if (archivosGuardados > 0) {
-                await cargarDocumentos();
+                if (alSubirDocumentos) {
+                    await alSubirDocumentos();
+                } else {
+                    await cargarDocumentos();
+                }
             }
 
             if (archivosFallidos.length === 0) {

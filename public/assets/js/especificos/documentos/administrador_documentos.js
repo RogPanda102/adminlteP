@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const ENDPOINT_DOCUMENTOS = `${BASE_URL}/cotizaciones/documentos`;
     const ENDPOINT_VER = `${BASE_URL}/cotizaciones/documentos/ver`;
+    const ENDPOINT_DESTINOS = `${BASE_URL}/documentos/destinos`;
 
     const gridView = document.getElementById('grid-view');
     const listView = document.getElementById('list-view');
@@ -15,6 +16,38 @@ document.addEventListener('DOMContentLoaded', () => {
     const breadcrumb = document.getElementById('breadcrumb-documentos');
     const contador = document.getElementById('contador-documentos');
     const sinResultados = document.getElementById('sin-resultados-documentos');
+
+    // =====================================================
+    // CARGA DE DOCUMENTOS
+    // =====================================================
+
+    const btnAbrirCarga = document.getElementById(
+        'btn-abrir-carga-documentos'
+    );
+
+    const modalCargaElemento = document.getElementById(
+        'modal-carga-documentos'
+    );
+
+    const selectorDestino = document.getElementById(
+        'destino-documento'
+    );
+
+    const textoClasificacion = document.getElementById(
+        'clasificacion-documento-actual'
+    );
+
+    const panelCargaDocumento = document.getElementById(
+        'panel-carga-documento'
+    );
+
+    const btnCancelarDocumento = document.getElementById(
+        'btn-cancelar-documento'
+    );
+
+    const modalCarga = modalCargaElemento && window.bootstrap
+        ? bootstrap.Modal.getOrCreateInstance(modalCargaElemento)
+        : null;
 
     const btnInicio = document.getElementById('btn-inicio-documentos');
     const navTodos = document.getElementById('nav-todos-registros');
@@ -34,6 +67,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let folioActual = '';
     let reqActual = '';
     let documentosActuales = [];
+    let destinosActuales = [];
     let clasificacionActual = null;
     let vistaActual = 'grid';
     let cargando = false;
@@ -304,6 +338,144 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // =====================================================
+    // CONSULTAR DESTINOS POR FOLIO + REQ
+    // =====================================================
+
+    async function obtenerDestinos(folio, req) {
+        const parametros = new URLSearchParams({
+            folio: folio,
+            req: req
+        });
+
+        const respuesta = await fetch(
+            `${ENDPOINT_DESTINOS}?${parametros.toString()}`,
+            {
+                method: 'GET',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            }
+        );
+
+        if (!respuesta.ok) {
+            throw new Error(`Error HTTP ${respuesta.status}`);
+        }
+
+        const resultado = await respuesta.json();
+
+        if (!resultado.success) {
+            throw new Error(
+                resultado.message || 'No fue posible consultar los destinos.'
+            );
+        }
+
+        return resultado.data || [];
+    }
+
+    // =====================================================
+    // GESTIÓN DEL MODAL DE CARGA
+    // =====================================================
+
+    function actualizarBotonCarga() {
+        if (!btnAbrirCarga) return;
+
+        const habilitado =
+            nivelActual === 'documentos' &&
+            clasificacionActual !== null;
+
+        btnAbrirCarga.disabled = !habilitado;
+    }
+
+    function cargarOpcionesDestino() {
+        if (!selectorDestino) return;
+
+        selectorDestino.innerHTML = `
+            <option value="">Selecciona un destino...</option>
+        `;
+
+        destinosActuales
+            .filter(destino =>
+                ['cotizaciones', 'adjudicados'].includes(destino.modulo)
+            )
+            .forEach(destino => {
+                const opcion = document.createElement('option');
+
+                opcion.value = `${destino.modulo}|${destino.registro_id}`;
+                opcion.textContent =
+                    `${destino.destino} · ${
+                        destino.modulo === 'cotizaciones'
+                            ? 'Cotizaciones'
+                            : 'Adjudicados'
+                    }`;
+
+                selectorDestino.appendChild(opcion);
+            });
+    }
+
+    function abrirModalCarga() {
+        if (
+            nivelActual !== 'documentos' ||
+            !clasificacionActual ||
+            !modalCarga
+        ) {
+            return;
+        }
+
+        cargarOpcionesDestino();
+
+        if (textoClasificacion) {
+            textoClasificacion.textContent = clasificacionActual.nombre;
+        }
+
+        selectorDestino.value = '';
+
+        panelCargaDocumento?.classList.remove('d-none');
+
+        modalCarga.show();
+    }
+
+    async function actualizarDocumentosDespuesDeSubir() {
+        const parametros = new URLSearchParams({
+            folio: folioActual,
+            req: reqActual
+        });
+
+        const respuesta = await fetch(
+            `${ENDPOINT_DOCUMENTOS}?${parametros.toString()}`,
+            {
+                method: 'GET',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            }
+        );
+
+        if (!respuesta.ok) {
+            throw new Error('No fue posible actualizar los documentos.');
+        }
+
+        const resultado = await respuesta.json();
+
+        if (!resultado.success) {
+            throw new Error(
+                resultado.message || 'No fue posible actualizar los documentos.'
+            );
+        }
+
+        documentosActuales = resultado.data || [];
+
+        // Permanecer en la clasificación que estaba abierta.
+        const documentos = documentosActuales.filter(
+            documento =>
+                Number(documento.clasificacion_id) ===
+                Number(clasificacionActual.id)
+        );
+
+        actualizarBreadcrumb();
+        renderizarDocumentos(documentos);
+    }
+
+    // =====================================================
     // CONSULTAR DOCUMENTOS POR FOLIO + REQ
     // =====================================================
 
@@ -316,6 +488,7 @@ document.addEventListener('DOMContentLoaded', () => {
         reqActual = req;
         nivelActual = 'clasificaciones';
         clasificacionActual = null;
+        actualizarBotonCarga();
 
         gridView.innerHTML = `
             <div class="text-center py-5">
@@ -356,6 +529,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
             documentosActuales = resultado.data || [];
 
+            // =========================================
+            // CONSULTAR DESTINOS DISPONIBLES
+            // =========================================
+
+            try {
+                destinosActuales = await obtenerDestinos(
+                    folioActual,
+                    reqActual
+                );
+
+            } catch (error) {
+                console.warn(
+                    'No fue posible consultar los destinos de carga:',
+                    error
+                );
+
+                destinosActuales = [];
+            }
+
             actualizarBreadcrumb();
             renderizarClasificaciones();
 
@@ -388,6 +580,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         clasificacionActual = clasificacion;
         nivelActual = 'documentos';
+        actualizarBotonCarga();
 
         const documentos = documentosActuales.filter(
             documento =>
@@ -445,6 +638,8 @@ document.addEventListener('DOMContentLoaded', () => {
         reqActual = '';
         documentosActuales = [];
         clasificacionActual = null;
+        destinosActuales = [];
+        actualizarBotonCarga();
 
         gridView.innerHTML = contenidoInicialGrid;
         listView.innerHTML = contenidoInicialList;
@@ -510,6 +705,7 @@ document.addEventListener('DOMContentLoaded', () => {
             } else if (enlaceBreadcrumb.dataset.nivel === 'clasificaciones') {
                 nivelActual = 'clasificaciones';
                 clasificacionActual = null;
+                actualizarBotonCarga();
                 actualizarBreadcrumb();
                 renderizarClasificaciones();
             }
@@ -573,6 +769,71 @@ document.addEventListener('DOMContentLoaded', () => {
     // =====================================================
     // INICIALIZACIÓN
     // =====================================================
+
+    // =====================================================
+    // INICIALIZAR HELPER DE DOCUMENTOS
+    // =====================================================
+
+    if (typeof inicializarDocumentos === 'function') {
+
+        inicializarDocumentos({
+            modulo: 'cotizaciones',
+
+            obtenerDestino: () => {
+                const valor = selectorDestino?.value || '';
+
+                if (!valor) return null;
+
+                const [modulo, registroId] = valor.split('|');
+
+                return {
+                    modulo,
+                    registro_id: Number(registroId)
+                };
+            },
+
+            obtenerClasificacionId: () => {
+                return clasificacionActual?.id || null;
+            },
+
+            modulosPermitidos: [
+                'cotizaciones',
+                'adjudicados'
+            ],
+
+            alSubirDocumentos: async () => {
+                await actualizarDocumentosDespuesDeSubir();
+
+                modalCarga?.hide();
+            },
+
+            btnSubirDocumentoId: 'btn-abrir-carga-documentos',
+            btnCancelarDocumentoId: 'btn-cancelar-documento',
+            panelCargaDocumentoId: 'panel-carga-documento',
+            inputDocumentoArchivoId: 'documento-archivo',
+            infoDocumentoArchivoId: 'info-documento-archivo',
+            btnConfirmarDocumentoId: 'btn-confirmar-documento'
+        });
+
+    } else {
+        console.error(
+            'No se encontró inicializarDocumentos(). Verifica que documentos.js esté cargado.'
+        );
+    }
+
+    // =====================================================
+    // EVENTOS DEL MODAL
+    // =====================================================
+
+    btnAbrirCarga?.addEventListener('click', abrirModalCarga);
+
+    btnCancelarDocumento?.addEventListener('click', () => {
+        modalCarga?.hide();
+    });
+
+    modalCargaElemento?.addEventListener('hidden.bs.modal', () => {
+        panelCargaDocumento?.classList.add('d-none');
+    });
 
     mostrarVista();
 
