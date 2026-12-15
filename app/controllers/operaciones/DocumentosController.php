@@ -183,6 +183,81 @@ class DocumentosController extends BaseController
     }
 
 
+    // =========================
+    // OBTENER DESTINOS DE CARGA AJAX
+    // =========================
+    public function destinos()
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        // =========================
+        // AUTORIZACIÓN
+        // =========================
+        if (!$this->permitido) {
+            http_response_code(403);
+
+            echo json_encode([
+                'success' => false,
+                'message' => 'No autorizado'
+            ]);
+
+            exit;
+        }
+
+        // =========================
+        // MÉTODO
+        // =========================
+        if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+            http_response_code(405);
+
+            echo json_encode([
+                'success' => false,
+                'message' => 'Método no permitido'
+            ]);
+
+            exit;
+        }
+
+        // =========================
+        // DATOS
+        // =========================
+        $folio = trim($_GET['folio'] ?? '');
+        $req = trim($_GET['req'] ?? '');
+
+        if ($folio === '' || $req === '') {
+            http_response_code(400);
+
+            echo json_encode([
+                'success' => false,
+                'message' => 'Folio y requisición son obligatorios'
+            ]);
+
+            exit;
+        }
+
+        // =========================
+        // CONSULTAR DESTINOS
+        // =========================
+        $modelo = new Documentos();
+
+        $destinos = $modelo->obtenerDestinosPorFolioReq(
+            $folio,
+            $req
+        );
+
+        // =========================
+        // RESPUESTA
+        // =========================
+        echo json_encode([
+            'success' => true,
+            'data' => $destinos
+        ]);
+
+        exit;
+    }
+
+
+
 
     // =========================
     // VER DOCUMENTO
@@ -762,6 +837,8 @@ class DocumentosController extends BaseController
                 'ruta' => $resultado['ruta']
             ]
         ]);
+
+        
 
         exit;
     }

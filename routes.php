@@ -417,6 +417,11 @@ $router->get(
 );
 
 $router->get(
+    '/documentos/destinos',
+    'operaciones\DocumentosController@destinos'
+);
+
+$router->get(
     '/documentos/descargar-expediente',
     'operaciones\DocumentosController@descargarExpediente'
 );

@@ -688,6 +688,8 @@ $nombre_usuario = $nombre_usuario ?? '';
     src="<?= BASE_URL ?>assets/js/especificos/notas-rapidas/notas-rapidas.js">
   </script>
 
+  <script src="<?= BASE_URL ?>assets/js/helpers/documentos.js"></script>
+
   <!-- CRONÓMETRO DE SESIÓN -->
   <script src="<?= BASE_URL ?>assets/js/especificos/cronometro-sesion.js"></script>
 
