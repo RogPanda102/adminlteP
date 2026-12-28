@@ -202,6 +202,51 @@ $totalRegistros = count($registros);
 
                     <!-- CONTENIDO -->
                     <div class="card-body">
+                        <!-- FILTRO POR TIPO DE ARCHIVO -->
+                        <div
+                            id="contenedor-filtro-tipo-archivo"
+                            class="mb-3 d-none">
+
+                            <div class="row align-items-center g-2">
+
+                                <div class="col-auto">
+                                    <label
+                                        for="filtro-tipo-archivo"
+                                        class="form-label mb-0 fw-semibold small">
+
+                                        <i class="bi bi-funnel me-1"></i>
+                                        Tipo de archivo:
+
+                                    </label>
+                                </div>
+
+                                <div class="col-12 col-sm-5 col-md-4 col-lg-3">
+
+                                    <select
+                                        id="filtro-tipo-archivo"
+                                        class="form-select form-select-sm">
+
+                                        <option value="todos">Todos los archivos</option>
+                                        <option value="pdf">PDF</option>
+                                        <option value="office">Office</option>
+                                        <option value="otros">Otros</option>
+
+                                    </select>
+
+                                </div>
+
+                                <div class="col-auto">
+
+                                    <small
+                                        id="contador-filtro-tipo-archivo"
+                                        class="text-muted">
+                                    </small>
+
+                                </div>
+
+                            </div>
+
+                        </div>
 
                         <!-- =================================
                              VISTA CUADRÍCULA
@@ -491,7 +536,6 @@ $totalRegistros = count($registros);
 
             <!-- CONTENIDO -->
             <div class="modal-body">
-
                 <div id="panel-carga-documento" class="d-none">
 
                     <!-- DESTINO -->

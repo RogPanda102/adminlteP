@@ -55,6 +55,22 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnList = document.getElementById('view-list');
     const btnDescargar = document.getElementById('btn-descargar-expediente');
 
+    // =====================================================
+    // FILTRO POR TIPO DE ARCHIVO
+    // =====================================================
+
+    const contenedorFiltroTipoArchivo = document.getElementById(
+        'contenedor-filtro-tipo-archivo'
+    );
+
+    const filtroTipoArchivo = document.getElementById(
+        'filtro-tipo-archivo'
+    );
+
+    const contadorFiltroTipoArchivo = document.getElementById(
+        'contador-filtro-tipo-archivo'
+    );
+
     if (!gridView || !listView) {
         console.error('No se encontraron los contenedores del gestor de documentos.');
         return;
@@ -72,6 +88,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let clasificacionActual = null;
     let vistaActual = 'grid';
     let cargando = false;
+    let tipoArchivoActual = 'todos';
 
     // Conservamos las carpetas iniciales generadas por PHP.
     const contenidoInicialGrid = gridView.innerHTML;
@@ -155,6 +172,73 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // =====================================================
+    // FILTRO POR TIPO DE ARCHIVO
+    // =====================================================
+
+    function obtenerTipoArchivo(documento) {
+
+        const extension = String(
+            documento.extension || ''
+        )
+            .toLowerCase()
+            .replace(/^\./, '')
+            .trim();
+
+        if (extension === 'pdf') {
+            return 'pdf';
+        }
+
+        const extensionesOffice = [
+            'doc',
+            'docx',
+            'xls',
+            'xlsx',
+            'ppt',
+            'pptx'
+        ];
+
+        if (extensionesOffice.includes(extension)) {
+            return 'office';
+        }
+
+        return 'otros';
+    }
+
+
+    function obtenerDocumentosFiltrados(documentos) {
+
+        if (tipoArchivoActual === 'todos') {
+            return documentos;
+        }
+
+        return documentos.filter(documento =>
+            obtenerTipoArchivo(documento) === tipoArchivoActual
+        );
+
+    }
+
+
+    function actualizarVisibilidadFiltro() {
+
+        if (!contenedorFiltroTipoArchivo) return;
+
+        contenedorFiltroTipoArchivo.classList.toggle(
+            'd-none',
+            nivelActual === 'registros'
+        );
+
+    }
+
+
+    function actualizarContadorFiltro(cantidad) {
+
+        if (!contadorFiltroTipoArchivo) return;
+
+        contadorFiltroTipoArchivo.textContent =
+            `${cantidad} archivo(s) encontrado(s)`;
+
+    }
+    // =====================================================
     // RENDERIZADO DE CARPETAS
     // =====================================================
 
@@ -204,43 +288,60 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderizarClasificaciones() {
-            const htmlGrid = clasificaciones.map(clasificacion => {
-                const cantidad = documentosActuales.filter(
+
+        const documentosFiltrados = obtenerDocumentosFiltrados(
+            documentosActuales
+        );
+
+        const htmlGrid = clasificaciones
+            .map(clasificacion => {
+
+                const documentos = documentosFiltrados.filter(
                     documento =>
-                        Number(documento.clasificacion_id) === Number(clasificacion.id)
-                ).length;
+                        Number(documento.clasificacion_id) ===
+                        Number(clasificacion.id)
+                );
 
-                return generarCarpetaHTML(clasificacion, cantidad);
-            }).join('');
+                // Si hay filtro, ocultar carpetas sin coincidencias.
+                if (
+                    tipoArchivoActual !== 'todos' &&
+                    documentos.length === 0
+                ) {
+                    return '';
+                }
 
-            const htmlList = clasificaciones.map(clasificacion => {
-                const cantidad = documentosActuales.filter(
+                return generarCarpetaHTML(
+                    clasificacion,
+                    documentos.length
+                );
+
+            })
+            .join('');
+
+        const htmlList = clasificaciones
+            .map(clasificacion => {
+
+                const documentos = documentosFiltrados.filter(
                     documento =>
-                        Number(documento.clasificacion_id) === Number(clasificacion.id)
-                ).length;
+                        Number(documento.clasificacion_id) ===
+                        Number(clasificacion.id)
+                );
 
-                return generarCarpetaListaHTML(clasificacion, cantidad);
-            }).join('');
+                if (
+                    tipoArchivoActual !== 'todos' &&
+                    documentos.length === 0
+                ) {
+                    return '';
+                }
 
-            // El contenedor grid-view ya tiene la clase row.
-            gridView.innerHTML = htmlGrid;
+                return generarCarpetaListaHTML(
+                    clasificacion,
+                    documentos.length
+                );
 
-            listView.innerHTML = `
-                <div class="list-group shadow-sm">
-                    ${htmlList}
-                </div>
-            `;
+            })
+            .join('');
 
-            actualizarContador(clasificaciones.length);
-            actualizarSinResultados(clasificaciones.length);
-            mostrarVista();
-    }
-
-    function renderizarDocumentos(documentos) {
-        const htmlGrid = documentos.map(generarDocumentoHTML).join('');
-        const htmlList = documentos.map(generarDocumentoListaHTML).join('');
-
-        // El contenedor grid-view ya tiene la clase row.
         gridView.innerHTML = htmlGrid;
 
         listView.innerHTML = `
@@ -249,8 +350,21 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
         `;
 
-        actualizarContador(documentos.length);
-        actualizarSinResultados(documentos.length);
+        const totalCarpetas = clasificaciones.filter(clasificacion => {
+
+            return tipoArchivoActual === 'todos' ||
+                documentosFiltrados.some(
+                    documento =>
+                        Number(documento.clasificacion_id) ===
+                        Number(clasificacion.id)
+                );
+
+        }).length;
+
+        actualizarContador(totalCarpetas);
+        actualizarSinResultados(totalCarpetas);
+        actualizarContadorFiltro(documentosFiltrados.length);
+
         mostrarVista();
     }
 
@@ -331,8 +445,16 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderizarDocumentos(documentos) {
-        const htmlGrid = documentos.map(generarDocumentoHTML).join('');
-        const htmlList = documentos.map(generarDocumentoListaHTML).join('');
+
+        const documentosFiltrados = obtenerDocumentosFiltrados(documentos);
+
+        const htmlGrid = documentosFiltrados
+            .map(generarDocumentoHTML)
+            .join('');
+
+        const htmlList = documentosFiltrados
+            .map(generarDocumentoListaHTML)
+            .join('');
 
         gridView.innerHTML = `
             <div class="row g-3">
@@ -346,8 +468,10 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
         `;
 
-        actualizarContador(documentos.length);
-        actualizarSinResultados(documentos.length);
+        actualizarContador(documentosFiltrados.length);
+        actualizarSinResultados(documentosFiltrados.length);
+        actualizarContadorFiltro(documentosFiltrados.length);
+
         mostrarVista();
     }
 
@@ -502,6 +626,14 @@ document.addEventListener('DOMContentLoaded', () => {
         reqActual = req;
         nivelActual = 'clasificaciones';
         clasificacionActual = null;
+        // Reiniciar filtro al abrir un nuevo folio.
+        tipoArchivoActual = 'todos';
+
+        if (filtroTipoArchivo) {
+            filtroTipoArchivo.value = 'todos';
+        }
+
+        actualizarVisibilidadFiltro();
         actualizarBotonDescarga();
         actualizarBotonCarga();
 
@@ -595,6 +727,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         clasificacionActual = clasificacion;
         nivelActual = 'documentos';
+        actualizarVisibilidadFiltro();
         actualizarBotonCarga();
 
         const documentos = documentosActuales.filter(
@@ -672,6 +805,13 @@ document.addEventListener('DOMContentLoaded', () => {
         reqActual = '';
         documentosActuales = [];
         clasificacionActual = null;
+        tipoArchivoActual = 'todos';
+
+        if (filtroTipoArchivo) {
+            filtroTipoArchivo.value = 'todos';
+        }
+
+        actualizarVisibilidadFiltro();
         actualizarBotonDescarga();
         destinosActuales = [];
         actualizarBotonCarga();
@@ -799,6 +939,93 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         actualizarSinResultados(visibles);
+
+        // =====================================================
+        // EVENTO DEL FILTRO POR TIPO DE ARCHIVO
+        // =====================================================
+
+        filtroTipoArchivo?.addEventListener('change', () => {
+
+            tipoArchivoActual = filtroTipoArchivo.value;
+
+            if (nivelActual === 'clasificaciones') {
+
+                renderizarClasificaciones();
+
+            } else if (
+                nivelActual === 'documentos' &&
+                clasificacionActual
+            ) {
+
+                const documentos = documentosActuales.filter(
+                    documento =>
+                        Number(documento.clasificacion_id) ===
+                        Number(clasificacionActual.id)
+                );
+
+                renderizarDocumentos(documentos);
+
+            }
+
+        });
+        // =====================================================
+        // BUSCADOR
+        // =====================================================
+
+        buscador?.addEventListener('input', () => {
+            const termino = buscador.value.trim().toLowerCase();
+
+            const contenedor = vistaActual === 'grid'
+                ? gridView
+                : listView;
+
+            const elementos = contenedor.querySelectorAll(
+                '[data-folio][data-req], [data-clasificacion-id], .card, .list-group-item'
+            );
+
+            let visibles = 0;
+
+            elementos.forEach(elemento => {
+                const coincide = elemento.textContent
+                    .toLowerCase()
+                    .includes(termino);
+
+                elemento.classList.toggle('d-none', !coincide);
+
+                if (coincide) visibles++;
+            });
+
+            actualizarSinResultados(visibles);
+        });
+
+        // =====================================================
+        // EVENTO DEL FILTRO POR TIPO DE ARCHIVO
+        // =====================================================
+
+        filtroTipoArchivo?.addEventListener('change', () => {
+
+            tipoArchivoActual = filtroTipoArchivo.value;
+
+            if (nivelActual === 'clasificaciones') {
+
+                renderizarClasificaciones();
+
+            } else if (
+                nivelActual === 'documentos' &&
+                clasificacionActual
+            ) {
+
+                const documentos = documentosActuales.filter(
+                    documento =>
+                        Number(documento.clasificacion_id) ===
+                        Number(clasificacionActual.id)
+                );
+
+                renderizarDocumentos(documentos);
+
+            }
+
+        });
     });
 
     // =====================================================
