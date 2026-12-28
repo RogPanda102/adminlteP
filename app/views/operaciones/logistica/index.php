@@ -22,25 +22,30 @@
                 <!-- INVENTARIO PENDIENTE -->
                 <div class="col-12 col-md-6 col-xl-3">
 
-                    <div class="card shadow-sm border-0 logistica-card h-100">
+                    <a href="<?= BASE_URL ?>inventario"
+                    class="text-decoration-none text-reset">
 
-                        <div class="card-body text-center d-flex flex-column justify-content-center align-items-center py-5">
+                        <div class="card shadow-sm border-0 logistica-card h-100">
 
-                            <div class="logistica-icon mb-3">
-                                <i class="bi bi-box-seam"></i>
+                            <div class="card-body text-center d-flex flex-column justify-content-center align-items-center py-5">
+
+                                <div class="logistica-icon mb-3">
+                                    <i class="bi bi-box-seam"></i>
+                                </div>
+
+                                <h5 class="fw-semibold mb-2">
+                                    Inventario pendiente
+                                </h5>
+
+                                <p class="text-muted small mb-0">
+                                    Consulta el inventario que se encuentra pendiente.
+                                </p>
+
                             </div>
-
-                            <h5 class="fw-semibold mb-2">
-                                Inventario pendiente
-                            </h5>
-
-                            <p class="text-muted small mb-0">
-                                Consulta el inventario que se encuentra pendiente.
-                            </p>
 
                         </div>
 
-                    </div>
+                    </a>
 
                 </div>
 
