@@ -60,6 +60,36 @@ $router->get('/dashboard', 'HomeController@index');
 */
 
 $router->get('/logistica', 'operaciones\LogisticaController@index');
+/*
+|--------------------------------------------------------------------------
+| OPERACIONES - INVENTARIO
+|--------------------------------------------------------------------------
+*/
+
+$router->get(
+    '/inventario',
+    'operaciones\InventarioController@index'
+);
+
+$router->get(
+    '/inventario/producto/{id}',
+    'operaciones\InventarioController@obtenerProducto'
+);
+
+$router->post(
+    '/inventario/guardar',
+    'operaciones\InventarioController@guardar'
+);
+
+$router->post(
+    '/inventario/actualizar',
+    'operaciones\InventarioController@actualizar'
+);
+
+$router->post(
+    '/inventario/eliminar',
+    'operaciones\InventarioController@eliminar'
+);
 
 /*
 |------------------------------------------------------------------
