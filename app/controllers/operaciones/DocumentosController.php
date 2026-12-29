@@ -843,4 +843,118 @@ class DocumentosController extends BaseController
         exit;
     }
 
+    // =========================
+    // ELIMINAR DOCUMENTO
+    // BORRADO PERMANENTE
+    // =========================
+    public function eliminarDocumento()
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        // =========================
+        // AUTORIZACIÓN
+        // =========================
+        if (!$this->permitido) {
+            http_response_code(403);
+
+            echo json_encode([
+                'success' => false,
+                'message' => 'No autorizado.'
+            ]);
+
+            exit;
+        }
+
+        // =========================
+        // VALIDAR MÉTODO
+        // =========================
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+
+            echo json_encode([
+                'success' => false,
+                'message' => 'Método no permitido.'
+            ]);
+
+            exit;
+        }
+
+        // =========================
+        // OBTENER ID
+        // =========================
+        $documentoId = (int) ($_POST['id'] ?? 0);
+
+        if ($documentoId <= 0) {
+            http_response_code(400);
+
+            echo json_encode([
+                'success' => false,
+                'message' => 'Documento inválido.'
+            ]);
+
+            exit;
+        }
+
+        $modelo = new Documentos();
+        $servicio = new DocumentosService();
+
+        // =========================
+        // BUSCAR DOCUMENTO
+        // =========================
+        $documento = $modelo->obtenerPorId($documentoId);
+
+        if (!$documento) {
+            http_response_code(404);
+
+            echo json_encode([
+                'success' => false,
+                'message' => 'El documento no existe.'
+            ]);
+
+            exit;
+        }
+
+        try {
+
+            // =========================
+            // ELIMINAR ARCHIVO FÍSICO
+            // =========================
+            $servicio->eliminarArchivo($documento);
+
+            // =========================
+            // ELIMINAR REGISTRO BD
+            // =========================
+            $eliminado = $modelo->eliminar($documentoId);
+
+            if (!$eliminado) {
+                throw new RuntimeException(
+                    'No se pudo eliminar el registro del documento.'
+                );
+            }
+
+            // =========================
+            // RESPUESTA
+            // =========================
+            echo json_encode([
+                'success' => true,
+                'message' => 'Documento eliminado permanentemente.',
+                'data' => [
+                    'id' => $documentoId
+                ]
+            ]);
+
+        } catch (Throwable $e) {
+
+            http_response_code(500);
+
+            echo json_encode([
+                'success' => false,
+                'message' => 'No fue posible eliminar el documento.',
+                'error' => $e->getMessage()
+            ]);
+        }
+
+        exit;
+    }
+
 }

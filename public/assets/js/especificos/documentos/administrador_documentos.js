@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const ENDPOINT_DOCUMENTOS = `${BASE_URL}/cotizaciones/documentos`;
     const ENDPOINT_VER = `${BASE_URL}/cotizaciones/documentos/ver`;
+    const ENDPOINT_ELIMINAR = `${BASE_URL}/documentos/eliminar`; 
     const ENDPOINT_DESTINOS = `${BASE_URL}/documentos/destinos`;
 
     const gridView = document.getElementById('grid-view');
@@ -401,15 +402,28 @@ document.addEventListener('DOMContentLoaded', () => {
                         <small class="text-muted d-block">${tamano}</small>
                         <small class="text-muted d-block">${fecha}</small>
                     </div>
+                    <div class="card-footer bg-transparent d-flex gap-2">
 
-                    <div class="card-footer bg-transparent">
                         <a href="${ENDPOINT_VER}?id=${encodeURIComponent(documento.id)}"
-                           target="_blank"
-                           rel="noopener noreferrer"
-                           class="btn btn-sm btn-outline-primary w-100">
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="btn btn-sm btn-outline-primary flex-grow-1">
+
                             <i class="bi bi-eye me-1"></i>
-                            Abrir documento
+                            Abrir
+
                         </a>
+
+                        <button
+                            type="button"
+                            class="btn btn-sm btn-outline-danger btn-eliminar-documento"
+                            data-id="${Number(documento.id)}"
+                            title="Eliminar permanentemente">
+
+                            <i class="bi bi-trash"></i>
+
+                        </button>
+
                     </div>
                 </div>
             </div>
@@ -433,13 +447,29 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                 </div>
 
-                <a href="${ENDPOINT_VER}?id=${encodeURIComponent(documento.id)}"
-                   target="_blank"
-                   rel="noopener noreferrer"
-                   class="btn btn-sm btn-outline-primary">
-                    <i class="bi bi-eye"></i>
-                    Abrir
-                </a>
+                <div class="d-flex gap-2">
+
+                    <a href="${ENDPOINT_VER}?id=${encodeURIComponent(documento.id)}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn btn-sm btn-outline-primary">
+
+                        <i class="bi bi-eye"></i>
+                        Abrir
+
+                    </a>
+
+                    <button
+                        type="button"
+                        class="btn btn-sm btn-outline-danger btn-eliminar-documento"
+                        data-id="${Number(documento.id)}"
+                        title="Eliminar permanentemente">
+
+                        <i class="bi bi-trash"></i>
+
+                    </button>
+
+                </div>
             </div>
         `;
     }
@@ -611,6 +641,63 @@ document.addEventListener('DOMContentLoaded', () => {
 
         actualizarBreadcrumb();
         renderizarDocumentos(documentos);
+    }
+
+    // =====================================================
+    // ELIMINAR DOCUMENTO PERMANENTEMENTE
+    // =====================================================
+
+    async function eliminarDocumento(id) {
+
+        if (!confirm(
+            '¿Estás seguro de eliminar permanentemente este documento?\n\n' +
+            'Esta acción también eliminará el archivo físico y no se puede deshacer.'
+        )) {
+            return;
+        }
+
+        try {
+
+            const datos = new FormData();
+
+            datos.append('id', id);
+
+            const respuesta = await fetch(ENDPOINT_ELIMINAR, {
+                method: 'POST',
+                body: datos,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+
+            const resultado = await respuesta.json();
+
+            if (!respuesta.ok || !resultado.success) {
+                throw new Error(
+                    resultado.message || 'No fue posible eliminar el documento.'
+                );
+            }
+
+            // Actualizar los documentos de la carpeta actual.
+            await actualizarDocumentosDespuesDeSubir();
+
+            if (typeof toastr !== 'undefined') {
+                toastr.success(resultado.message);
+            } else {
+                alert(resultado.message);
+            }
+
+        } catch (error) {
+
+            console.error('Error al eliminar documento:', error);
+
+            if (typeof toastr !== 'undefined') {
+                toastr.error(error.message);
+            } else {
+                alert(error.message);
+            }
+
+        }
     }
 
     // =====================================================
@@ -845,6 +932,24 @@ document.addEventListener('DOMContentLoaded', () => {
     // =====================================================
 
     document.addEventListener('click', event => {
+
+        const botonEliminar = event.target.closest(
+            '.btn-eliminar-documento'
+        );
+
+        if (botonEliminar) {
+
+            event.preventDefault();
+            event.stopPropagation();
+
+            const id = Number(botonEliminar.dataset.id);
+
+            if (id > 0) {
+                eliminarDocumento(id);
+            }
+
+            return;
+        }
         const carpeta = event.target.closest('[data-folio][data-req]');
 
         if (carpeta && nivelActual === 'registros') {

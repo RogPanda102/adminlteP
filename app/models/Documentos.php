@@ -414,4 +414,25 @@ class Documentos
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    // =========================================
+    // ELIMINAR DOCUMENTO
+    // BORRADO PERMANENTE
+    // =========================================
+    public function eliminar($id)
+    {
+        $sql = "
+            DELETE FROM documentos
+            WHERE id = ?
+            LIMIT 1
+        ";
+
+        $stmt = $this->db->prepare($sql);
+
+        $stmt->execute([
+            (int) $id
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
+
 }
