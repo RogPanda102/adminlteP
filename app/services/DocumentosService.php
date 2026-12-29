@@ -178,4 +178,77 @@ class DocumentosService
 
         return $extensiones[$mime] ?? null;
     }
+
+    // =========================
+    // ELIMINAR ARCHIVO FÍSICO
+    // BORRADO PERMANENTE
+    // =========================
+    public function eliminarArchivo(array $documento): bool
+    {
+        $modulo = $documento['modulo'] ?? '';
+        $registroId = (int) ($documento['registro_id'] ?? 0);
+        $tipo = $documento['tipo'] ?? '';
+        $nombreArchivo = $documento['nombre_archivo'] ?? '';
+
+        // VALIDAR MÓDULO
+        $modulosPermitidos = [
+            'cotizaciones',
+            'servicios',
+            'adjudicados'
+        ];
+
+        // VALIDAR TIPO
+        $tiposPermitidos = [
+            'solicitud',
+            'cotizacion',
+            'entrega',
+            'factura',
+            'evidencia',
+            'otro'
+        ];
+
+        if (
+            !in_array($modulo, $modulosPermitidos, true) ||
+            !in_array($tipo, $tiposPermitidos, true) ||
+            $registroId <= 0 ||
+            $nombreArchivo === '' ||
+            basename($nombreArchivo) !== $nombreArchivo
+        ) {
+            throw new RuntimeException(
+                'Los datos del archivo no son válidos.'
+            );
+        }
+
+        // CONSTRUIR RUTA FÍSICA
+        $rutaArchivo = $this->rutaBase
+            . DIRECTORY_SEPARATOR
+            . $modulo
+            . DIRECTORY_SEPARATOR
+            . $registroId
+            . DIRECTORY_SEPARATOR
+            . $tipo
+            . DIRECTORY_SEPARATOR
+            . $nombreArchivo;
+
+        // SI EL ARCHIVO YA NO EXISTE,
+        // PERMITIR ELIMINAR SU REGISTRO DE BD.
+        if (!file_exists($rutaArchivo)) {
+            return true;
+        }
+
+        if (!is_file($rutaArchivo)) {
+            throw new RuntimeException(
+                'La ruta del documento no corresponde a un archivo.'
+            );
+        }
+
+        // ELIMINAR ARCHIVO
+        if (!unlink($rutaArchivo)) {
+            throw new RuntimeException(
+                'No se pudo eliminar físicamente el documento.'
+            );
+        }
+
+        return true;
+    }
 }

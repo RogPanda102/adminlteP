@@ -456,6 +456,10 @@ $router->get(
     'operaciones\DocumentosController@descargarExpediente'
 );
 
+$router->post(
+    '/documentos/eliminar',
+    'operaciones\DocumentosController@eliminarDocumento'
+);
 
 /*
 |------------------------------------------------------------------
